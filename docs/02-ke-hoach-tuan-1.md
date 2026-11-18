@@ -39,7 +39,7 @@
 - [ ] Thiết kế 5 bảng của module mình + **ghép ERD tổng** → `docs/diagrams/erd.drawio` (Ngày 3)
 - [ ] Wireframe: Home, Danh sách/Chi tiết chiến dịch, Quyên góp, Chatbot, Admin chiến dịch → `docs/wireframes/` (Ngày 3–4)
 - [ ] Sơ đồ trạng thái: chiến dịch (draft → published → closed), giao dịch (pending → confirmed / failed), hiện vật (pledged → received → delivered) (Ngày 4)
-- [ ] `backend/` chạy được `uvicorn` + `/health` + kết nối DB + cấu trúc thư mục module + README (Ngày 5)
+- [x] `backend/` chạy được `uvicorn` + `/health` + kết nối DB + cấu trúc thư mục module + README (Ngày 5)
 - [ ] API contract: quy ước chung + Campaigns, Donations (Ngày 6)
 - [ ] Migration đầu tiên: `users`, `audit_logs` (Ngày 7)
 - [ ] Issues sprint 2 cho module mình (Ngày 7)
