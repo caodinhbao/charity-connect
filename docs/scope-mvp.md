@@ -2,13 +2,13 @@
 
 > **Trạng thái:** Bản nháp Ngày 1 (18/11/2026).
 > Phần **TV2** (campaigns, donations, audit, chatbot) đã điền. Phần **TV1** (auth, profiles, verification, finance, rag dữ liệu) chờ TV1 bổ sung.
-> Chốt bản cuối trong buổi kick-off; các mục ghi ❓ cần cả hai thống nhất.
+> Quyết định của TV2 ở mục 7, chờ TV1 xác nhận.
 
 ## 1. Tác nhân
 
 | Tác nhân | Mô tả | Liên quan module TV2 |
 |----------|-------|----------------------|
-| Khách (chưa đăng nhập) | Xem trang chủ, chiến dịch công khai, hỏi chatbot | Xem chiến dịch, chatbot |
+| Khách (chưa đăng nhập) | Xem trang chủ, chiến dịch công khai, hỏi chatbot (không quyên góp được) | Xem chiến dịch, chatbot |
 | Nhà hảo tâm | Người dùng đã đăng nhập, quyên góp tiền/hiện vật | Quyên góp, lịch sử quyên góp |
 | Người cần giúp đỡ | Gửi hồ sơ hoàn cảnh (TV1) | Thấy chiến dịch của mình sau khi được công khai |
 | Admin | Xác minh hồ sơ, quản lý chiến dịch, giao dịch, hiện vật | Tạo/công khai/đóng chiến dịch, tiếp nhận & bàn giao hiện vật |
@@ -56,8 +56,8 @@
 - BR-C05: Mô tả công khai không được chứa dữ liệu riêng tư của hồ sơ (CCCD, SĐT, địa chỉ chi tiết, giấy tờ minh chứng).
 - BR-C06: "Đã nhận" = tổng giao dịch `confirmed`; không tính `pending`/`failed`.
 - BR-C07: Mọi thao tác tạo/công khai/đóng ghi audit log.
-- ❓ Tự động đóng khi hết hạn hay Admin đóng tay? (đề xuất: tự động đóng khi quá `end_date`, Admin có thể đóng sớm).
-- ❓ Khi đã đạt mục tiêu có nhận tiếp không? (đề xuất: vẫn nhận, hiển thị >100%).
+- BR-C08: Quá `end_date` thì chiến dịch tự coi là `closed`; Admin có thể đóng sớm kèm lý do (QĐ3a).
+- BR-C09: Đạt mục tiêu vẫn nhận tiếp, thanh tiến độ hiển thị >100% (QĐ3b).
 
 ### 3.2. `donations` – Quyên góp tiền (F05)
 
@@ -79,8 +79,8 @@
 - BR-D04: Chỉ quyên góp vào chiến dịch `published`.
 - BR-D05: Giao dịch đã `confirmed` **không sửa/xoá**; mọi thay đổi trạng thái ghi audit log.
 - BR-D06: Ẩn danh chỉ ẩn trên giao diện công khai; hệ thống vẫn lưu người quyên góp.
-- ❓ Khách chưa đăng nhập có được quyên góp tiền không? (đề xuất: **bắt buộc đăng nhập** để đơn giản và có lịch sử).
-- ❓ Chọn sandbox nào (VNPay sandbox / Stripe test / sandbox giả lập tự viết)? (đề xuất: giả lập tự viết trước, tích hợp sandbox thật nếu còn thời gian).
+- BR-D11: **Bắt buộc đăng nhập** để quyên góp (QĐ1).
+- BR-D12: Dùng **sandbox giả lập tự viết**; có thể thay VNPay sandbox sau (QĐ2).
 
 ### 3.3. `donations` – Quyên góp hiện vật (F06)
 
@@ -102,7 +102,7 @@
 
 - BR-A01: Ghi audit log cho thao tác Admin và thay đổi trạng thái (ai, làm gì, đối tượng nào, giá trị trước/sau, thời gian). Log **chỉ thêm, không sửa/xoá**.
 - Quy ước chung: định dạng lỗi thống nhất, phân trang `page`/`page_size`, dùng lại được cho mọi module (B06).
-- ❓ Có cần màn hình Admin xem audit log trong MVP không? (đề xuất: **không**, chỉ ghi DB; để sau).
+- Không làm màn hình xem audit log trong MVP, chỉ ghi DB (QĐ4).
 
 ### 3.5. `rag` – Chatbot (F08, phần hội thoại)
 
@@ -141,7 +141,7 @@
 | Bình luận, chia sẻ mạng xã hội, gamification | Không thuộc luồng chính |
 | Chatbot lưu lịch sử lâu dài, hỏi về hồ sơ riêng | Rủi ro riêng tư |
 | Đa ngôn ngữ | Chỉ tiếng Việt |
-| Giao diện xem audit log | ❓ Để sau (xem 3.4) |
+| Giao diện xem audit log | Để sau (QĐ4) |
 
 ## 6. Tiêu chí nghiệm thu – Module TV2
 
@@ -159,11 +159,17 @@
 | AC-R01 | Chatbot trả lời câu hỏi FAQ có kèm nguồn; câu hỏi ngoài dữ liệu → trả lời "không có thông tin" |
 | AC-R02 | Hỏi thông tin riêng tư của người nhận hỗ trợ → chatbot từ chối |
 
-## 7. Câu hỏi cần chốt trong buổi kick-off
+## 7. Quyết định đã chốt
 
-1. Danh sách F01–F08 (mục 2).
-2. Quyên góp tiền có bắt buộc đăng nhập không? (3.2)
-3. Chọn sandbox thanh toán nào? (3.2)
-4. Chiến dịch tự đóng khi hết hạn? Nhận tiếp khi vượt mục tiêu? (3.1)
-5. Có làm UI xem audit log trong MVP không? (3.4)
-6. Bảng dùng chung: `campaigns.profile_id` tham chiếu bảng hồ sơ của TV1 – thống nhất tên bảng `beneficiary_profiles`.
+> TV2 đã chốt ngày 18/11/2026 — **chờ TV1 xác nhận** trong PR.
+
+| # | Câu hỏi | Quyết định | Lý do |
+|---|---------|-----------|-------|
+| QĐ1 | Quyên góp tiền có bắt buộc đăng nhập? (3.2) | **Có** – phải đăng nhập mới quyên góp tiền/hiện vật | Có lịch sử quyên góp, giao dịch gắn với người dùng (audit, đối soát), không phải làm luồng khách |
+| QĐ2 | Dùng sandbox thanh toán nào? (3.2) | **Tự viết sandbox giả lập** (trang thanh toán giả với nút Thành công/Thất bại, gọi callback về backend) | Không phụ thuộc bên ngoài, demo ổn định, dễ test callback trùng/chậm; tuần 9 có thể thay bằng VNPay sandbox nếu còn thời gian |
+| QĐ3a | Chiến dịch có tự đóng khi hết hạn? (3.1) | **Có** – quá `end_date` coi là `closed` (kiểm tra khi đọc/khi quyên góp, không cần cron); Admin vẫn đóng sớm được kèm lý do | Đơn giản, không cần tác vụ định kỳ |
+| QĐ3b | Có nhận tiếp khi vượt mục tiêu? (3.1) | **Có** – thanh tiến độ hiển thị >100% | Không chặn người ủng hộ; tiền dư vẫn công khai trong thu chi |
+| QĐ4 | Có UI xem audit log trong MVP? (3.4) | **Không** – backend vẫn ghi đầy đủ, UI để sau | Bớt 1 màn hình; vẫn đạt AC-A01 (demo xem trực tiếp bảng `audit_logs`) |
+| QĐ5 | Tên bảng hồ sơ | **`beneficiary_profiles`**; `campaigns.profile_id` → `beneficiary_profiles.id` | Khớp kế hoạch tuần 1 của TV1 |
+
+**Còn mở (chờ TV1):** danh sách F01–F08 (mục 2).
