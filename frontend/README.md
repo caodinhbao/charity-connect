@@ -1,4 +1,4 @@
-# Frontend – Next.js (TV1)
+# Frontend – Next.js
 
 Sẽ khởi tạo ở Ngày 5 tuần 1:
 

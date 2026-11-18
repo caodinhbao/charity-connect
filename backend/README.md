@@ -1,4 +1,4 @@
-# Backend – FastAPI (TV2)
+# Backend – FastAPI
 
 Sẽ khởi tạo ở Ngày 5 tuần 1. Cấu trúc module dự kiến (Modular Monolith):
 

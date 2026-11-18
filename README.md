@@ -22,8 +22,8 @@ Nền tảng kết nối từ thiện tích hợp AI, RAG và LLM — Đồ án 
 
 ```
 charity-connect/
-├── frontend/            # Next.js app (TV1)
-├── backend/             # FastAPI app (TV2)
+├── frontend/            # Next.js app
+├── backend/             # FastAPI app
 ├── docs/                # SRS, SAD, sơ đồ, kế hoạch
 │   ├── 01-phan-cong.md
 │   ├── 02-ke-hoach-tuan-1.md
@@ -46,10 +46,12 @@ Hướng dẫn chạy frontend/backend sẽ được bổ sung trong `frontend/R
 
 ## Thành viên & phân công
 
-| Thành viên | Vai trò |
-|-----------|---------|
-| TV1 | Frontend / UI / Use Case / E2E test |
-| TV2 | Backend / Database / AI RAG / Triển khai |
+Cả hai làm **full-stack** (FastAPI + Next.js), chia theo module:
+
+| Thành viên | Module sở hữu (BE + FE) | Nền tảng |
+|-----------|-------------------------|----------|
+| TV1 | auth, profiles, verification, finance, rag (ingestion + search) | Layout, UI kit, API client |
+| TV2 | campaigns, donations, audit/chung, rag (chatbot + UI) | Database, migration, Docker, CI, triển khai |
 
 Chi tiết: [docs/01-phan-cong.md](docs/01-phan-cong.md) · Kế hoạch tuần 1: [docs/02-ke-hoach-tuan-1.md](docs/02-ke-hoach-tuan-1.md) · Backlog: [docs/03-backlog.md](docs/03-backlog.md)
 
