@@ -1,0 +1,17 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-charity}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-charity_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-charity_connect}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  # backend và frontend sẽ được bổ sung ở Ngày 5 (tuần 1)
+
+volumes:
+  pgdata:
