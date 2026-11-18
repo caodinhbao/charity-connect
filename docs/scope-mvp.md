@@ -1,8 +1,7 @@
 # Phạm vi MVP – CharityConnect (A01)
 
-> **Trạng thái:** Bản nháp Ngày 1 (18/11/2026).
-> Phần **TV2** (campaigns, donations, audit, chatbot) đã điền. Phần **TV1** (auth, profiles, verification, finance, rag dữ liệu) chờ TV1 bổ sung.
-> Quyết định của TV2 ở mục 7, chờ TV1 xác nhận.
+> **Trạng thái:** Bản nháp đã gộp phần TV1 (PR #2) và TV2 (PR #1).
+> Mục 3: module TV2 · Mục 4: module TV1 · Quyết định của TV2 ở mục 7, chờ TV1 xác nhận.
 
 ## 1. Tác nhân
 
@@ -28,7 +27,7 @@
 | F07 | Công khai thu chi | finance | TV1 |
 | F08 | Chatbot RAG có trích dẫn | rag | TV1 (dữ liệu) + TV2 (hội thoại) |
 
-> ❓ Danh sách F01–F08 trên là đề xuất của TV2 để khớp backlog; TV1 xác nhận hoặc chỉnh.
+> F01–F08: TV1 (PR #2) và TV2 (PR #1) đề xuất trùng nhau → coi như đã thống nhất.
 
 ---
 
@@ -124,7 +123,55 @@
 
 ## 4. Màn hình và nghiệp vụ – Module TV1
 
-> TV1 bổ sung: auth (đăng nhập/đăng ký), profiles (form hồ sơ, trạng thái), verification (Admin duyệt hồ sơ), finance (thu chi công khai, Admin khoản chi), rag dữ liệu (ingestion, search).
+> Nội dung do TV1 viết (PR #2), giữ nguyên ý.
+
+### 4.1. Màn hình
+
+| STT | Màn hình | Nghiệp vụ |
+|-----|----------|-----------|
+| 1 | Đăng ký | Tạo tài khoản, kiểm tra dữ liệu |
+| 2 | Đăng nhập | Xác thực và truy cập theo quyền |
+| 3 | Tạo hồ sơ | Nhập thông tin hoàn cảnh cần hỗ trợ |
+| 4 | Minh chứng | Upload file theo quy định |
+| 5 | Hồ sơ của tôi | Xem hồ sơ, trạng thái và bổ sung thông tin |
+| 6 | Admin - Danh sách hồ sơ | Xem các hồ sơ cần xác minh |
+| 7 | Admin - Chi tiết xác minh | Duyệt, yêu cầu bổ sung, từ chối có lý do |
+| 8 | Tài chính công khai | Xem tổng thu, tổng chi và chứng từ công khai |
+| 9 | Admin - Quản lý chi tiêu | Ghi nhận khoản chi và minh chứng |
+
+### 4.2. Quy tắc nghiệp vụ
+
+**Xác thực**
+- Người chưa đăng nhập không được sử dụng chức năng riêng tư.
+- Người dùng thường không được gọi API dành cho Admin.
+- Kiểm tra phân quyền tại Backend, không chỉ tại giao diện.
+
+**Hồ sơ**
+- Người dùng chỉ được xem/sửa hồ sơ của chính mình.
+- File minh chứng phải được kiểm tra quyền truy cập.
+- Trạng thái: `draft`, `submitted`, `need_more_info`, `approved`, `rejected`.
+
+**Xác minh**
+- Chỉ Admin được duyệt hoặc từ chối hồ sơ.
+- Khi từ chối hoặc yêu cầu bổ sung phải ghi lý do.
+- Thao tác xác minh quan trọng phải có audit log.
+
+**Tài chính**
+- Chỉ cộng các khoản quyên góp đã xác nhận.
+- Các khoản chi phải có thông tin kiểm tra được.
+- Không sửa/xóa tùy tiện lịch sử tài chính.
+- Dữ liệu công khai không được lộ thông tin riêng tư.
+
+### 4.3. Tiêu chí nghiệm thu – Module TV1
+
+- Người dùng đăng ký, đăng nhập được.
+- Người cần hỗ trợ nộp và theo dõi hồ sơ được.
+- Không truy cập được hồ sơ riêng của người khác.
+- Admin có thể xác minh hồ sơ và lưu lý do.
+- Báo cáo thu chi kiểm tra được nguồn dữ liệu.
+- Hệ thống chạy được bản demo.
+
+> Các tiêu chí khác của TV1 (hồ sơ hợp lệ mới tạo chiến dịch, pending không tính tổng thu, trạng thái hiện vật, chatbot dẫn nguồn) đã có ở mục 6 (AC-C01, AC-D02, AC-D04, AC-R01/R02).
 
 ---
 
@@ -134,7 +181,8 @@
 |-----------|-------|
 | Ứng dụng mobile | Ngoài phạm vi; web responsive là đủ |
 | Microservices | Dùng Modular Monolith |
-| AI tự xác minh hồ sơ | Admin xác minh thủ công |
+| AI tự xác minh / tự duyệt hồ sơ thay Admin | Admin xác minh thủ công |
+| Hệ thống gợi ý nâng cao | Không thuộc luồng chính (TV1 đề xuất) |
 | Cổng thanh toán thật, hoàn tiền, quyên góp định kỳ | Chỉ sandbox, giao dịch một lần |
 | Ví điện tử / số dư nội bộ | Phức tạp, không cần cho luồng chính |
 | Vận chuyển hiện vật, tích hợp đơn vị giao hàng | Admin cập nhật trạng thái thủ công |
@@ -172,4 +220,4 @@
 | QĐ4 | Có UI xem audit log trong MVP? (3.4) | **Không** – backend vẫn ghi đầy đủ, UI để sau | Bớt 1 màn hình; vẫn đạt AC-A01 (demo xem trực tiếp bảng `audit_logs`) |
 | QĐ5 | Tên bảng hồ sơ | **`beneficiary_profiles`**; `campaigns.profile_id` → `beneficiary_profiles.id` | Khớp kế hoạch tuần 1 của TV1 |
 
-**Còn mở (chờ TV1):** danh sách F01–F08 (mục 2).
+**Còn mở (theo mục 9 bản TV1):** xác nhận vai trò và quyền tương ứng; TV1 xác nhận QĐ1–QĐ5; TV2 đã review phần TV1 khi gộp (không có điểm mâu thuẫn).
