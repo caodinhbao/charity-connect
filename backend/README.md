@@ -34,6 +34,54 @@ Mỗi module khi triển khai gồm các file:
 | `service.py` | Nghiệp vụ; module khác **chỉ gọi qua service**, không truy cập bảng của nhau |
 | `router.py` | `APIRouter`, gắn vào `app/main.py` với prefix `/api/v1/<module>` |
 
+## Thành phần dùng chung (B06)
+
+Mọi module dùng chung 3 thứ sau, **không tự viết lại**:
+
+**1. Lỗi API** – [`app/core/errors.py`](app/core/errors.py). Mọi lỗi trả về `{"error": {"code", "message", "details"}}`.
+
+```python
+from app.core.errors import NotFoundError, ConflictError, ForbiddenError
+
+raise NotFoundError("Không tìm thấy chiến dịch")
+raise ConflictError("Hồ sơ đã có chiến dịch đang mở", code="campaign_already_open")
+```
+
+| Lớp | HTTP | `code` mặc định |
+|-----|------|-----------------|
+| `BadRequestError` | 400 | `bad_request` |
+| `UnauthorizedError` | 401 | `unauthorized` |
+| `ForbiddenError` | 403 | `forbidden` |
+| `NotFoundError` | 404 | `not_found` |
+| `ConflictError` | 409 | `conflict` (sai trạng thái, trùng dữ liệu) |
+| *(Pydantic tự kiểm tra)* | 422 | `validation_error`, `details` = `[{field, location, message, type}]` |
+| *(lỗi không lường trước)* | 500 | `internal_error` – không lộ chi tiết, chỉ ghi log server |
+
+**2. Phân trang** – [`app/core/pagination.py`](app/core/pagination.py). Query `?page=1&page_size=20` (tối đa 100).
+
+```python
+@router.get("", response_model=Page[CampaignOut])
+def list_campaigns(params: PageParams = Depends(), db: Session = Depends(get_db)):
+    stmt = select(Campaign).where(Campaign.status == "published").order_by(Campaign.id.desc())
+    return paginate(db, stmt, params)
+# → {"items": [...], "total": 42, "page": 1, "page_size": 20, "total_pages": 3}
+```
+
+**3. Audit log** – [`app/modules/audit/service.py`](app/modules/audit/service.py). Gọi **trong cùng transaction** với thay đổi dữ liệu; `record_audit` không commit.
+
+```python
+from app.modules.audit.service import record_audit, client_ip
+
+record_audit(db, actor_id=user.id, action="campaign.publish", entity_type="campaign",
+             entity_id=campaign.id, before={"status": "draft"}, after={"status": "published"},
+             ip_address=client_ip(request))
+db.commit()
+```
+
+- `action` đặt theo dạng `<entity>.<động từ>`: `campaign.publish`, `donation.confirm`, `profile.approve`…
+- `actor_id=None` = hệ thống tự làm (callback thanh toán, tự đóng chiến dịch).
+- Trường `password`, `password_hash`, `token`, `access_token`, `secret` tự bị che thành `***`.
+
 ## Chạy trên máy
 
 Yêu cầu: Python 3.11, Docker Desktop (đang chạy).
