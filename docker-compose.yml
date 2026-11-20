@@ -10,8 +10,36 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
-  # backend và frontend sẽ được bổ sung ở Ngày 5 (tuần 1)
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Trong mạng Docker, database có host là `db` (không phải localhost)
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-charity}:${POSTGRES_PASSWORD:-charity_dev}@db:5432/${POSTGRES_DB:-charity_connect}
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # frontend: TV1 bổ sung sau khi có khung Next.js (B03), dạng:
+  # frontend:
+  #   build: ./frontend
+  #   environment:
+  #     NEXT_PUBLIC_API_URL: http://localhost:8000
+  #   ports:
+  #     - "3000:3000"
+  #   depends_on:
+  #     - backend
 
 volumes:
   pgdata:
