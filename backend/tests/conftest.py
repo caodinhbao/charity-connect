@@ -13,6 +13,7 @@ from alembic import command
 from alembic.config import Config
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine, make_url
+from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 
@@ -60,3 +61,20 @@ def migrated_engine(test_db_url: str) -> Engine:
     engine = create_engine(test_db_url)
     yield engine
     engine.dispose()
+
+
+@pytest.fixture
+def db_session(migrated_engine: Engine):
+    """Session trong transaction riêng, tự rollback sau mỗi test (dữ liệu không dồn lại).
+
+    `session.commit()` trong code được test chỉ commit SAVEPOINT, vẫn bị huỷ ở cuối.
+    """
+    connection = migrated_engine.connect()
+    outer = connection.begin()
+    session = Session(bind=connection, join_transaction_mode="create_savepoint")
+    try:
+        yield session
+    finally:
+        session.close()
+        outer.rollback()
+        connection.close()
