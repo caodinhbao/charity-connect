@@ -37,12 +37,34 @@ charity-connect/
 
 ## Chạy môi trường phát triển
 
+Yêu cầu: Docker Desktop (đang chạy). Dùng `docker compose` hoặc `docker-compose` tuỳ máy.
+
+**Cách 1 – Chạy toàn bộ bằng Docker** (không cần cài Python):
+
 ```bash
 cp .env.example .env
-docker compose up -d db      # PostgreSQL + pgvector tại localhost:5432
+docker compose up -d --build   # db (localhost:5432) + backend (localhost:8000, tự chạy migration)
+docker compose logs -f backend # xem log
+docker compose down            # tắt (dữ liệu DB vẫn giữ trong volume pgdata)
 ```
 
-Hướng dẫn chạy frontend/backend sẽ được bổ sung trong `frontend/README.md` và `backend/README.md` (Ngày 5 – tuần 1).
+Kiểm tra: http://localhost:8000/health → `{"status": "ok", "database": "ok"}` · API docs: http://localhost:8000/docs
+
+**Cách 2 – Chỉ chạy DB bằng Docker, backend chạy trực tiếp** (để sửa code, tự reload): xem [backend/README.md](backend/README.md).
+
+Frontend: TV1 bổ sung hướng dẫn trong [frontend/README.md](frontend/README.md) (B03).
+
+## CI
+
+GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) chạy trên mọi PR và khi push vào `main`:
+
+| Job | Làm gì |
+|-----|--------|
+| Backend – test | Postgres + pgvector thật, `alembic check` (model khớp migration), `pytest` (thiếu DB là fail) |
+| Backend – build Docker image | Đảm bảo `backend/Dockerfile` build được |
+| Frontend – lint & build | `npm ci`, `lint`, `build` – tự bỏ qua khi chưa có `frontend/package.json` |
+
+PR chỉ merge khi CI xanh.
 
 ## Thành viên & phân công
 

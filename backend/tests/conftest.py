@@ -47,7 +47,10 @@ def test_db_url() -> str:
         with admin.connect() as conn:
             conn.execute(text(f'DROP DATABASE IF EXISTS "{url.database}" WITH (FORCE)'))
             conn.execute(text(f'CREATE DATABASE "{url.database}"'))
-    except Exception as exc:  # Postgres không chạy → skip
+    except Exception as exc:
+        # Trên CI đặt REQUIRE_DB=1: thiếu DB phải fail, không được âm thầm skip
+        if os.getenv("REQUIRE_DB") == "1":
+            raise
         pytest.skip(f"Không kết nối được PostgreSQL: {exc.__class__.__name__}")
     finally:
         admin.dispose()
