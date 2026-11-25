@@ -35,7 +35,7 @@
 
 ### TV2
 - [x] Danh sách màn hình + nghiệp vụ module campaigns/donations/chatbot (Ngày 1) → `docs/scope-mvp.md` mục 3
-- [ ] 4 Use Case có luồng chính + ngoại lệ, gửi TV1 ghép sơ đồ (Ngày 2)
+- [x] 4 Use Case có luồng chính + ngoại lệ, gửi TV1 ghép sơ đồ (Ngày 2) → `docs/use-cases.md` mục 2, phần TV2 trong `docs/srs.md`
 - [ ] Thiết kế 5 bảng của module mình + **ghép ERD tổng** → `docs/diagrams/erd.drawio` (Ngày 3)
 - [ ] Wireframe: Home, Danh sách/Chi tiết chiến dịch, Quyên góp, Chatbot, Admin chiến dịch → `docs/wireframes/` (Ngày 3–4)
 - [ ] Sơ đồ trạng thái: chiến dịch (draft → published → closed), giao dịch (pending → confirmed / failed), hiện vật (pledged → received → delivered) (Ngày 4)
