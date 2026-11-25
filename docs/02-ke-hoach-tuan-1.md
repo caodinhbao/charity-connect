@@ -34,7 +34,7 @@
 - [ ] Issues sprint 2 cho module mình (Ngày 7)
 
 ### TV2
-- [ ] Danh sách màn hình + nghiệp vụ module campaigns/donations/chatbot (Ngày 1)
+- [x] Danh sách màn hình + nghiệp vụ module campaigns/donations/chatbot (Ngày 1) → `docs/scope-mvp.md` mục 3
 - [ ] 4 Use Case có luồng chính + ngoại lệ, gửi TV1 ghép sơ đồ (Ngày 2)
 - [ ] Thiết kế 5 bảng của module mình + **ghép ERD tổng** → `docs/diagrams/erd.drawio` (Ngày 3)
 - [ ] Wireframe: Home, Danh sách/Chi tiết chiến dịch, Quyên góp, Chatbot, Admin chiến dịch → `docs/wireframes/` (Ngày 3–4)
