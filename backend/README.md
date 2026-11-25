@@ -51,7 +51,10 @@ python -m venv .venv
 # macOS/Linux:          source .venv/bin/activate
 pip install -r requirements-dev.txt
 
-# 3. Chạy
+# 3. Tạo bảng
+alembic upgrade head
+
+# 4. Chạy
 uvicorn app.main:app --reload    # http://localhost:8000/docs
 ```
 
@@ -60,6 +63,32 @@ Kiểm tra: mở http://localhost:8000/health
 - `200 {"status": "ok", "database": "ok"}` → API và database đều chạy.
 - `503 {"status": "degraded", "database": "unavailable"}` → API chạy nhưng chưa kết nối được database (kiểm tra Docker và `DATABASE_URL` trong `.env`).
 
+## Migration (Alembic)
+
+URL database lấy từ `DATABASE_URL` trong `.env`.
+
+```bash
+alembic upgrade head                              # cập nhật DB lên bản mới nhất
+alembic downgrade -1                              # lùi 1 migration
+alembic revision --autogenerate -m "add campaigns" # sinh migration từ model
+alembic check                                     # báo lỗi nếu model đã đổi mà chưa có migration
+```
+
+Khi thêm model mới:
+1. Viết model trong `app/modules/<module>/models.py` (kế thừa `Base`).
+2. Thêm dòng import vào `app/models.py` — **quên bước này thì autogenerate không thấy bảng**.
+3. `alembic revision --autogenerate -m "..."`, **đọc lại file sinh ra** (Alembic không tự sinh trigger, extension, xoá enum…), rồi `alembic upgrade head`.
+4. Không sửa migration đã merge vào `main`; muốn đổi thì tạo migration mới.
+
+Bảng hiện có:
+
+| Bảng | Ghi chú |
+|------|---------|
+| `users` | Khung tối thiểu: email (duy nhất, không phân biệt hoa thường), password_hash, full_name, phone, role (`user`/`admin`), is_active. TV1 bổ sung cột khi làm B04 |
+| `audit_logs` | Chỉ thêm: trigger trong DB chặn UPDATE/DELETE/TRUNCATE. `actor_id` NULL = hệ thống |
+
+Extension `vector` (pgvector) được bật sẵn cho module RAG.
+
 ## Test
 
 ```bash
@@ -67,4 +96,5 @@ cd backend
 pytest -q
 ```
 
-Test hiện tại không cần database (giả lập kết nối).
+- Test đánh dấu `db` chạy trên database riêng `charity_connect_test` (tự xoá và tạo lại mỗi lần chạy, không đụng dữ liệu dev). Đổi bằng biến `TEST_DATABASE_URL` nếu cần.
+- Nếu Postgres không chạy, các test này tự **skip**; chỉ chạy test không cần DB: `pytest -m "not db"`.

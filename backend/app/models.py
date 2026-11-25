@@ -1,0 +1,10 @@
+"""Import mọi model để `Base.metadata` đầy đủ (Alembic autogenerate dùng file này).
+
+Khi thêm model mới ở module nào, thêm một dòng import vào đây.
+"""
+
+from app.core.db import Base
+from app.modules.audit.models import AuditLog
+from app.modules.auth.models import User, UserRole
+
+__all__ = ["Base", "AuditLog", "User", "UserRole"]
