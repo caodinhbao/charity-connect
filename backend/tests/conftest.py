@@ -81,3 +81,18 @@ def db_session(migrated_engine: Engine):
         session.close()
         outer.rollback()
         connection.close()
+
+
+@pytest.fixture
+def client(db_session: Session):
+    """TestClient dùng chung `db_session` với test → dữ liệu tạo qua API tự rollback."""
+    from fastapi.testclient import TestClient
+
+    from app.core.db import get_db
+    from app.main import app
+
+    app.dependency_overrides[get_db] = lambda: db_session
+    try:
+        yield TestClient(app)
+    finally:
+        app.dependency_overrides.pop(get_db, None)

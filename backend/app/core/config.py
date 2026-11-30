@@ -2,7 +2,10 @@
 
 from functools import lru_cache
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+INSECURE_JWT_SECRETS = {"", "change-me", "secret", "changeme"}
 
 
 class Settings(BaseSettings):
@@ -25,6 +28,16 @@ class Settings(BaseSettings):
 
     # Chuỗi phân tách bằng dấu phẩy, ví dụ: "http://localhost:3000,http://127.0.0.1:3000"
     cors_origins: str = "http://localhost:3000"
+
+    @model_validator(mode="after")
+    def _require_real_secret_in_production(self) -> "Settings":
+        if self.environment == "production" and (
+            self.jwt_secret in INSECURE_JWT_SECRETS or len(self.jwt_secret) < 32
+        ):
+            raise ValueError(
+                "JWT_SECRET phải là chuỗi ngẫu nhiên ≥ 32 ký tự khi ENVIRONMENT=production"
+            )
+        return self
 
     @property
     def cors_origin_list(self) -> list[str]:

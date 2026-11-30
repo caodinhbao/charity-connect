@@ -82,6 +82,47 @@ db.commit()
 - `actor_id=None` = hệ thống tự làm (callback thanh toán, tự đóng chiến dịch).
 - Trường `password`, `password_hash`, `token`, `access_token`, `secret` tự bị che thành `***`.
 
+## Xác thực & phân quyền (B04)
+
+| API | Mô tả |
+|-----|-------|
+| `POST /api/v1/auth/register` | `{email, password, full_name, phone?}` → tạo tài khoản vai trò `user` + trả token. Mật khẩu ≥ 8 ký tự, có chữ và số |
+| `POST /api/v1/auth/login` | `{email, password}` → `{access_token, token_type, expires_in, user}` |
+| `GET /api/v1/auth/me` | Thông tin người đang đăng nhập |
+
+- Gửi token qua header `Authorization: Bearer <access_token>`. Trên `/docs` bấm **Authorize** và dán token.
+- Đăng xuất: FE xoá token đã lưu (JWT không lưu phía server).
+- Mã lỗi: `invalid_credentials` (401, sai email **hoặc** mật khẩu – không nói rõ cái nào), `account_disabled` (403), `email_taken` (409), `token_expired` / `invalid_token` (401).
+
+Bảo vệ API ở module khác:
+
+```python
+from app.modules.auth.dependencies import get_current_user, get_optional_user, require_admin
+
+@router.post("")                                   # chỉ Admin
+def create_campaign(..., admin: User = Depends(require_admin)): ...
+
+@router.post("/{id}/donations")                     # phải đăng nhập
+def donate(..., user: User = Depends(get_current_user)): ...
+
+@router.get("")                                     # khách cũng xem được
+def list_campaigns(..., user: User | None = Depends(get_optional_user)): ...
+```
+
+Quyền luôn đọc từ DB mỗi request (không tin `role` trong token): khoá tài khoản hay hạ quyền có hiệu lực ngay.
+
+**Tạo Admin** (API đăng ký không tạo được Admin):
+
+```bash
+python -m app.scripts.create_admin --email admin@example.com --password Admin12345 --name "Admin"
+# Docker:
+docker compose exec backend python -m app.scripts.create_admin --email admin@example.com --password Admin12345
+```
+
+Email đã tồn tại → nâng lên Admin, giữ nguyên mật khẩu cũ.
+
+> Khi `ENVIRONMENT=production`, app không khởi động nếu `JWT_SECRET` vẫn là giá trị mặc định hoặc ngắn hơn 32 ký tự. Tạo khoá: `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
+
 ## Chạy trên máy
 
 Yêu cầu: Python 3.11, Docker Desktop (đang chạy).
