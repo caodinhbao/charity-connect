@@ -8,7 +8,8 @@ Quy tắc quyền (scope-mvp mục 5 – Hồ sơ):
 Chuyển trạng thái trong module này: draft / need_more_info → submitted.
 Các bước duyệt (submitted → approved / rejected / need_more_info) thuộc C03 – verification.
 
-Module khác dùng: `get_profile`, `get_approved_profile` (C05 tạo chiến dịch).
+Module khác dùng: `get_profile`, `get_approved_profile` (C05 tạo chiến dịch);
+`list_for_review`, `lock_profile`, `set_review_result` (C03 xác minh).
 """
 
 from datetime import datetime, timezone
@@ -59,6 +60,55 @@ def get_approved_profile(db: Session, profile_id: int) -> BeneficiaryProfile:
     return profile
 
 
+# Hàm cho module verification (C03): chỉ Admin gọi, router bên đó đã kiểm tra quyền.
+
+REVIEWABLE_STATUSES = (
+    ProfileStatus.SUBMITTED,
+    ProfileStatus.NEED_MORE_INFO,
+    ProfileStatus.APPROVED,
+    ProfileStatus.REJECTED,
+)
+
+
+def list_for_review(
+    db: Session, params: PageParams, status: ProfileStatus | None, q: str | None
+) -> Page:
+    """Danh sách hồ sơ cho Admin. Bản nháp (chưa gửi) không bao giờ hiện ra."""
+    stmt = select(BeneficiaryProfile).where(
+        BeneficiaryProfile.status.in_([status] if status else REVIEWABLE_STATUSES)
+    )
+    if q and (q := q.strip()):
+        cond = BeneficiaryProfile.full_name.ilike(f"%{q}%")
+        if q.isdigit():
+            cond = cond | (BeneficiaryProfile.id == int(q))
+        stmt = stmt.where(cond)
+    # Hồ sơ gửi sớm nhất xử lý trước
+    stmt = stmt.order_by(
+        BeneficiaryProfile.submitted_at.asc().nulls_last(), BeneficiaryProfile.id.asc()
+    )
+    return paginate(db, stmt, params)
+
+
+def lock_profile(db: Session, profile_id: int) -> BeneficiaryProfile:
+    """Lấy hồ sơ và khoá dòng (SELECT … FOR UPDATE) để đổi trạng thái an toàn."""
+    profile = db.scalars(
+        select(BeneficiaryProfile)
+        .where(BeneficiaryProfile.id == profile_id)
+        .with_for_update()
+    ).one_or_none()
+    if profile is None:
+        raise NotFoundError(PROFILE_NOT_FOUND)
+    return profile
+
+
+def set_review_result(
+    profile: BeneficiaryProfile, status: ProfileStatus, note: str | None
+) -> None:
+    """Ghi kết quả xác minh. Không commit – module gọi tự ghi audit rồi commit."""
+    profile.status = status
+    profile.review_note = note
+
+
 # --- Kiểm tra quyền -----------------------------------------------------------
 
 
@@ -76,13 +126,7 @@ def get_for_view(db: Session, profile_id: int, user: User) -> BeneficiaryProfile
 
 def _get_for_edit(db: Session, profile_id: int, user: User) -> BeneficiaryProfile:
     """Chỉ chủ hồ sơ, hồ sơ đang ở trạng thái được sửa. Khoá dòng để tránh sửa/gửi đồng thời."""
-    profile = db.scalars(
-        select(BeneficiaryProfile)
-        .where(BeneficiaryProfile.id == profile_id)
-        .with_for_update()
-    ).one_or_none()
-    if profile is None:
-        raise NotFoundError(PROFILE_NOT_FOUND)
+    profile = lock_profile(db, profile_id)
     if profile.owner_id != user.id:
         if _is_admin(user):
             raise ForbiddenError("Admin không sửa nội dung hồ sơ của người dùng")
