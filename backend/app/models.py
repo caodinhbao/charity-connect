@@ -6,5 +6,14 @@ Khi thêm model mới ở module nào, thêm một dòng import vào đây.
 from app.core.db import Base
 from app.modules.audit.models import AuditLog
 from app.modules.auth.models import User, UserRole
+from app.modules.profiles.models import BeneficiaryProfile, ProfileDocument, ProfileStatus
 
-__all__ = ["Base", "AuditLog", "User", "UserRole"]
+__all__ = [
+    "Base",
+    "AuditLog",
+    "User",
+    "UserRole",
+    "BeneficiaryProfile",
+    "ProfileDocument",
+    "ProfileStatus",
+]

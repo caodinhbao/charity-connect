@@ -30,7 +30,7 @@ Loại: **BE** = Backend, **FE** = Frontend, **TK** = Thiết kế/tài liệu.
 ## C. Hồ sơ & chiến dịch (Tuần 5–7)
 | | Mã | Đầu việc | Loại | Người | Kết quả cần đạt |
 |--|----|----------|------|-------|-----------------|
-| [ ] | C01 | API tạo/xem/cập nhật hồ sơ, upload có kiểm soát | BE | TV1 | Không xem được hồ sơ người khác |
+| [x] | C01 | API tạo/xem/cập nhật hồ sơ, upload có kiểm soát | BE | TV1 | Không xem được hồ sơ người khác |
 | [ ] | C02 | Form hồ sơ + trang trạng thái duyệt | FE | TV1 | Người dùng gửi hồ sơ thành công |
 | [ ] | C03 | API Admin xác minh, duyệt/từ chối | BE | TV1 | Có lý do và audit log |
 | [ ] | C04 | UI Admin duyệt hồ sơ | FE | TV1 | Duyệt/từ chối có lý do trên giao diện |

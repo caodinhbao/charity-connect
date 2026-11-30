@@ -13,6 +13,7 @@ RUN pip install -r requirements.txt
 
 COPY . .
 RUN chmod +x docker-entrypoint.sh \
+    && mkdir -p /app/uploads \
     && useradd --create-home --uid 1000 app \
     && chown -R app:app /app
 USER app

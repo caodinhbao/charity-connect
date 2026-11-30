@@ -123,6 +123,39 @@ Email đã tồn tại → nâng lên Admin, giữ nguyên mật khẩu cũ.
 
 > Khi `ENVIRONMENT=production`, app không khởi động nếu `JWT_SECRET` vẫn là giá trị mặc định hoặc ngắn hơn 32 ký tự. Tạo khoá: `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
 
+## Hồ sơ hoàn cảnh (C01)
+
+Mọi API đều cần đăng nhập. Prefix `/api/v1/profiles`.
+
+| API | Ai | Mô tả |
+|-----|----|-------|
+| `POST ""` | User | Tạo hồ sơ `draft`; các trường đều tuỳ chọn (lưu nháp) |
+| `GET ""` | User | Hồ sơ **của tôi** (phân trang) |
+| `GET /{id}` | Chủ hồ sơ, Admin | Chi tiết + danh sách minh chứng + `review_note` (lý do Admin ghi) |
+| `PATCH /{id}` | Chủ hồ sơ | Sửa khi `draft` / `need_more_info`; chỉ gửi trường cần đổi |
+| `POST /{id}/submit` | Chủ hồ sơ | Gửi → `submitted`. Phải đủ `full_name, phone, address, situation, support_needs` và ≥ 1 minh chứng |
+| `POST /{id}/documents` | Chủ hồ sơ | Upload `multipart/form-data`, field `file` |
+| `GET /{id}/documents/{doc_id}` | Chủ hồ sơ, Admin | Tải file (luôn dạng tải về, không hiển thị trực tiếp) |
+| `DELETE /{id}/documents/{doc_id}` | Chủ hồ sơ | Xoá minh chứng khi còn sửa được |
+
+- Người khác truy cập hồ sơ → **404** (không lộ hồ sơ có tồn tại). Admin sửa nội dung → 403.
+- Trạng thái: `draft → submitted → (C03) approved / rejected / need_more_info → submitted …`. Client không tự đặt được `status`.
+- Mã lỗi: `profile_incomplete` (400, `details.missing` = các trường còn thiếu, có thể gồm `documents`), `profile_not_editable` (409), `too_many_documents` (409, tối đa 10), `file_too_large`, `file_type_not_allowed`, `file_empty` (400), `file_missing` (404).
+- Audit log chỉ ghi **tên trường** đã đổi và trạng thái, không ghi nội dung riêng tư.
+
+**Upload file** – [`app/core/uploads.py`](app/core/uploads.py), dùng lại cho minh chứng bàn giao (D02), chứng từ chi (D06):
+
+- Chỉ nhận JPG, PNG, PDF, xác định bằng **nội dung file** (không tin tên/Content-Type). Tối đa `MAX_UPLOAD_MB` (mặc định 5).
+- Lưu vào `UPLOAD_DIR` với tên ngẫu nhiên; thư mục này **không** được phục vụ tĩnh. Trong Docker là volume `uploads`.
+
+Module khác dùng qua service:
+
+```python
+from app.modules.profiles.service import get_approved_profile
+
+profile = get_approved_profile(db, data.profile_id)  # 404 / 409 profile_not_approved
+```
+
 ## Chạy trên máy
 
 Yêu cầu: Python 3.11, Docker Desktop (đang chạy).
@@ -175,6 +208,8 @@ Bảng hiện có:
 |------|---------|
 | `users` | Khung tối thiểu: email (duy nhất, không phân biệt hoa thường), password_hash, full_name, phone, role (`user`/`admin`), is_active. TV1 bổ sung cột khi làm B04 |
 | `audit_logs` | Chỉ thêm: trigger trong DB chặn UPDATE/DELETE/TRUNCATE. `actor_id` NULL = hệ thống |
+| `beneficiary_profiles` | Hồ sơ hoàn cảnh (dữ liệu riêng tư). `status` = `draft/submitted/need_more_info/approved/rejected` |
+| `profile_documents` | Minh chứng của hồ sơ; chỉ lưu tên file ngẫu nhiên, file nằm trong `UPLOAD_DIR` |
 
 Extension `vector` (pgvector) được bật sẵn cho module RAG.
 
