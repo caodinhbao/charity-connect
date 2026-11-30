@@ -33,6 +33,7 @@ def health() -> JSONResponse:
     )
 
 
-# Router của các module sẽ được gắn tại đây khi làm từng task, ví dụ:
-# from app.modules.campaigns.router import router as campaigns_router
-# app.include_router(campaigns_router, prefix="/api/v1/campaigns", tags=["campaigns"])
+# Router các module, prefix /api/v1/<module>
+from app.modules.auth.router import router as auth_router  # noqa: E402
+
+app.include_router(auth_router, prefix="/api/v1/auth", tags=["auth"])
