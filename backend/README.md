@@ -177,6 +177,37 @@ from app.modules.profiles.service import get_approved_profile
 profile = get_approved_profile(db, data.profile_id)  # 404 / 409 profile_not_approved
 ```
 
+## Chiến dịch (C05)
+
+Prefix `/api/v1/campaigns`.
+
+| API | Ai | Mô tả |
+|-----|----|-------|
+| `GET ""` | Mọi người | Danh sách: `q` (tiêu đề), `category`, `region`, `status`, `featured`, `sort` = `newest` / `ending_soon` / `near_goal`, phân trang |
+| `GET /{id}` | Mọi người | Chi tiết: mục tiêu, đã nhận, `progress_percent` (có thể > 100), `days_left`, `is_accepting_donations`, hiện vật cần |
+| `GET /{id}/cover` | Mọi người | Ảnh bìa |
+| `GET /eligible-profiles` | Admin | Hồ sơ `approved` chưa có chiến dịch mở |
+| `POST ""` | Admin | Tạo nháp từ hồ sơ đã duyệt |
+| `PATCH /{id}` | Admin | Sửa nháp; đã công khai chỉ sửa `description`, `is_featured` |
+| `POST /{id}/publish` | Admin | `draft → published` (kiểm tra lại hồ sơ còn `approved`) |
+| `POST /{id}/close` | Admin | Đóng sớm, bắt buộc `reason` |
+| `PUT /{id}/cover` | Admin | Tải ảnh bìa JPG/PNG |
+
+- Khách chỉ thấy `published`, `closed`; `draft` → 404. Chỉ Admin thấy `profile_id`. API **không bao giờ** trả dữ liệu hồ sơ.
+- `status` trả về là trạng thái **hiển thị**: `published` mà quá `end_date` (theo ngày Việt Nam) → `closed`. Admin xem thêm `stored_status`.
+- Mỗi hồ sơ tối đa 1 chiến dịch `draft`/`published` (index `uq_campaigns_open_profile`). Chiến dịch hết hạn tự được đóng hẳn khi tạo chiến dịch mới cho hồ sơ đó.
+- Mã lỗi: `profile_not_approved`, `campaign_already_open`, `invalid_status_transition`, `campaign_field_locked`, `campaign_closed` (409); `end_date_in_past`, `invalid_dates` (400).
+- Audit: `campaign.create`, `campaign.update`, `campaign.publish`, `campaign.close`, `campaign.set_cover`, `campaign.expire`.
+
+Module donations dùng:
+
+```python
+from app.modules.campaigns.service import add_raised_amount, get_campaign_for_donation
+
+campaign = get_campaign_for_donation(db, campaign_id)  # 404 / 409 campaign_not_accepting
+add_raised_amount(db, campaign_id, amount)             # trong transaction xác nhận giao dịch
+```
+
 ## Chạy trên máy
 
 Yêu cầu: Python 3.11, Docker Desktop (đang chạy).
@@ -232,6 +263,8 @@ Bảng hiện có:
 | `beneficiary_profiles` | Hồ sơ hoàn cảnh (dữ liệu riêng tư). `status` = `draft/submitted/need_more_info/approved/rejected` |
 | `profile_documents` | Minh chứng của hồ sơ; chỉ lưu tên file ngẫu nhiên, file nằm trong `UPLOAD_DIR` |
 | `verification_decisions` | Lịch sử quyết định xác minh: admin, quyết định, trạng thái trước/sau, lý do |
+| `campaigns` | Chiến dịch công khai; tiền là BIGINT (VND); `raised_amount` = tổng giao dịch `confirmed` |
+| `campaign_needed_items` | Hiện vật chiến dịch cần: tên, đơn vị, số lượng |
 
 Extension `vector` (pgvector) được bật sẵn cho module RAG.
 

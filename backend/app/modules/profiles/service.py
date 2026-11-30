@@ -8,7 +8,7 @@ Quy tắc quyền (scope-mvp mục 5 – Hồ sơ):
 Chuyển trạng thái trong module này: draft / need_more_info → submitted.
 Các bước duyệt (submitted → approved / rejected / need_more_info) thuộc C03 – verification.
 
-Module khác dùng: `get_profile`, `get_approved_profile` (C05 tạo chiến dịch);
+Module khác dùng: `get_profile`, `get_approved_profile`, `list_approved` (C05 tạo chiến dịch);
 `list_for_review`, `lock_profile`, `set_review_result` (C03 xác minh).
 """
 
@@ -58,6 +58,14 @@ def get_approved_profile(db: Session, profile_id: int) -> BeneficiaryProfile:
             details={"status": profile.status.value},
         )
     return profile
+
+
+def list_approved(db: Session, exclude_ids: set[int] = frozenset()) -> list[BeneficiaryProfile]:
+    """Hồ sơ đã duyệt (C05: chọn hồ sơ để tạo chiến dịch), mới duyệt trước."""
+    stmt = select(BeneficiaryProfile).where(BeneficiaryProfile.status == ProfileStatus.APPROVED)
+    if exclude_ids:
+        stmt = stmt.where(BeneficiaryProfile.id.not_in(exclude_ids))
+    return list(db.scalars(stmt.order_by(BeneficiaryProfile.updated_at.desc())))
 
 
 # Hàm cho module verification (C03): chỉ Admin gọi, router bên đó đã kiểm tra quyền.
