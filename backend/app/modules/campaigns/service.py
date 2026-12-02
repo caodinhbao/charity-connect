@@ -1,0 +1,419 @@
+"""Nghiệp vụ chiến dịch (UC05, FR-CAM).
+
+Trạng thái lưu: draft → published → closed (không quay lại – BR-C02).
+Trạng thái hiển thị: `published` nhưng đã quá `end_date` → coi là `closed` (QĐ3a), tính
+khi đọc, không cần tác vụ định kỳ.
+
+Module khác dùng (donations – D01, D02):
+    get_campaign_for_donation(db, campaign_id)   # 404 / 409 campaign_not_accepting
+    add_raised_amount(db, campaign_id, amount)   # gọi trong transaction xác nhận giao dịch
+"""
+
+from datetime import datetime, timezone
+
+from fastapi import UploadFile
+from sqlalchemy import and_, case, func, not_, or_, select, update
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.core.clock import today_vn
+from app.core.errors import BadRequestError, ConflictError, NotFoundError
+from app.core.pagination import Page, PageParams, paginate
+from app.core.uploads import delete_file, file_path, read_upload, save_file
+from app.modules.audit.service import record_audit
+from app.modules.auth.models import User, UserRole
+from app.modules.campaigns.models import Campaign, CampaignNeededItem, CampaignStatus
+from app.modules.campaigns.schemas import (
+    CampaignAdminOut,
+    CampaignCreate,
+    CampaignOut,
+    CampaignUpdate,
+    NeededItemIn,
+    SortBy,
+)
+from app.modules.profiles import service as profiles
+
+ENTITY = "campaign"
+UPLOAD_SUBDIR = "campaigns"
+COVER_TYPES = {"image/jpeg", "image/png"}
+OPEN_STATUSES = (CampaignStatus.DRAFT, CampaignStatus.PUBLISHED)
+
+# Trường được sửa khi đã công khai (FR-CAM-04: không sửa mục tiêu, ngày, hiện vật)
+PUBLISHED_EDITABLE = {"description", "is_featured"}
+
+NOT_FOUND = "Không tìm thấy chiến dịch"
+
+
+# --- Trạng thái hiển thị ------------------------------------------------------
+
+
+def effective_status(c: Campaign) -> CampaignStatus:
+    if c.status == CampaignStatus.PUBLISHED and c.end_date < today_vn():
+        return CampaignStatus.CLOSED
+    return c.status
+
+
+def is_accepting_donations(c: Campaign) -> bool:
+    """BR-C04, FR-DON-02: chỉ chiến dịch đang công khai, trong thời gian diễn ra."""
+    today = today_vn()
+    return c.status == CampaignStatus.PUBLISHED and c.start_date <= today <= c.end_date
+
+
+def _effective_status_filter(status: CampaignStatus):
+    """Điều kiện SQL tương ứng `effective_status` (để lọc danh sách)."""
+    expired = Campaign.end_date < today_vn()
+    if status == CampaignStatus.PUBLISHED:
+        return and_(Campaign.status == CampaignStatus.PUBLISHED, not_(expired))
+    if status == CampaignStatus.CLOSED:
+        return or_(
+            Campaign.status == CampaignStatus.CLOSED,
+            and_(Campaign.status == CampaignStatus.PUBLISHED, expired),
+        )
+    return Campaign.status == CampaignStatus.DRAFT
+
+
+def to_out(c: Campaign, *, admin: bool = False) -> CampaignOut:
+    status = effective_status(c)
+    data = {
+        "id": c.id,
+        "title": c.title,
+        "description": c.description,
+        "category": c.category,
+        "region": c.region,
+        "goal_amount": c.goal_amount,
+        "raised_amount": c.raised_amount,
+        "progress_percent": round(c.raised_amount * 100 / c.goal_amount, 1),
+        "start_date": c.start_date,
+        "end_date": c.end_date,
+        "days_left": (
+            max((c.end_date - today_vn()).days, 0) if status != CampaignStatus.CLOSED else None
+        ),
+        "status": status,
+        "is_accepting_donations": is_accepting_donations(c),
+        "is_featured": c.is_featured,
+        "cover_url": f"/api/v1/campaigns/{c.id}/cover" if c.cover_image else None,
+        "needed_items": c.needed_items,
+        "published_at": c.published_at,
+        "closed_at": c.closed_at,
+        "closed_reason": c.closed_reason,
+    }
+    if not admin:
+        return CampaignOut.model_validate(data)
+    return CampaignAdminOut.model_validate(
+        data
+        | {
+            "profile_id": c.profile_id,
+            "stored_status": c.status,
+            "created_by": c.created_by,
+            "created_at": c.created_at,
+            "updated_at": c.updated_at,
+        }
+    )
+
+
+# --- Đọc ----------------------------------------------------------------------
+
+
+def _is_admin(user: User | None) -> bool:
+    return user is not None and user.role == UserRole.ADMIN
+
+
+def get_visible(db: Session, campaign_id: int, user: User | None) -> Campaign:
+    """BR-C03: `draft` chỉ Admin thấy; người khác nhận 404."""
+    c = db.get(Campaign, campaign_id)
+    if c is None or (c.status == CampaignStatus.DRAFT and not _is_admin(user)):
+        raise NotFoundError(NOT_FOUND)
+    return c
+
+
+def list_campaigns(
+    db: Session,
+    user: User | None,
+    params: PageParams,
+    *,
+    q: str | None = None,
+    category: str | None = None,
+    region: str | None = None,
+    status: CampaignStatus | None = None,
+    featured: bool | None = None,
+    sort: SortBy = SortBy.NEWEST,
+) -> Page:
+    stmt = select(Campaign)
+
+    if not _is_admin(user):
+        stmt = stmt.where(Campaign.status != CampaignStatus.DRAFT)
+        if status == CampaignStatus.DRAFT:
+            stmt = stmt.where(False)  # khách lọc draft → rỗng, không báo lỗi
+    if status:
+        stmt = stmt.where(_effective_status_filter(status))
+    if q and q.strip():
+        stmt = stmt.where(Campaign.title.icontains(q.strip(), autoescape=True))
+    if category:
+        stmt = stmt.where(Campaign.category == category)
+    if region:
+        stmt = stmt.where(Campaign.region == region)
+    if featured is not None:
+        stmt = stmt.where(Campaign.is_featured.is_(featured))
+
+    if sort == SortBy.ENDING_SOON:
+        # Chiến dịch còn hạn trước, hạn gần nhất lên đầu; đã hết hạn xuống cuối
+        expired = case((Campaign.end_date < today_vn(), 1), else_=0)
+        order = (expired, Campaign.end_date.asc(), Campaign.id.desc())
+    elif sort == SortBy.NEAR_GOAL:
+        ratio = Campaign.raised_amount * 1.0 / Campaign.goal_amount
+        order = (ratio.desc(), Campaign.id.desc())
+    else:
+        order = (func.coalesce(Campaign.published_at, Campaign.created_at).desc(), Campaign.id.desc())
+
+    page = paginate(db, stmt.order_by(*order), params)
+    admin = _is_admin(user)
+    model = CampaignAdminOut if admin else CampaignOut
+    return Page[model](
+        **page.model_dump(exclude={"items"}),
+        items=[to_out(c, admin=admin) for c in page.items],
+    )
+
+
+def list_eligible_profiles(db: Session):
+    """Hồ sơ `approved` chưa có chiến dịch đang mở (UC05 bước 2)."""
+    busy = set(
+        db.scalars(select(Campaign.profile_id).where(Campaign.status.in_(OPEN_STATUSES)))
+    )
+    return profiles.list_approved(db, exclude_ids=busy)
+
+
+# --- Ghi (Admin) --------------------------------------------------------------
+
+
+def _lock(db: Session, campaign_id: int) -> Campaign:
+    c = db.scalars(
+        select(Campaign).where(Campaign.id == campaign_id).with_for_update()
+    ).one_or_none()
+    if c is None:
+        raise NotFoundError(NOT_FOUND)
+    return c
+
+
+def _audit(db, admin: User, c: Campaign, action: str, ip: str | None, **kw) -> None:
+    record_audit(
+        db, actor_id=admin.id, action=action, entity_type=ENTITY, entity_id=c.id,
+        ip_address=ip, **kw,
+    )
+
+
+def _items(items: list[NeededItemIn]) -> list[CampaignNeededItem]:
+    return [CampaignNeededItem(**i.model_dump()) for i in items]
+
+
+def _ensure_not_past(end_date) -> None:
+    if end_date < today_vn():
+        raise BadRequestError(
+            "Ngày kết thúc đã qua", code="end_date_in_past", details={"field": "end_date"}
+        )
+
+
+def _close_expired_open_campaign(db: Session, profile_id: int) -> None:
+    """Chiến dịch đã hết hạn nhưng còn lưu `published` không được chặn hồ sơ tạo chiến dịch mới."""
+    for c in db.scalars(
+        select(Campaign)
+        .where(
+            Campaign.profile_id == profile_id,
+            Campaign.status == CampaignStatus.PUBLISHED,
+            Campaign.end_date < today_vn(),
+        )
+        .with_for_update()
+    ):
+        c.status = CampaignStatus.CLOSED
+        c.closed_at = datetime.now(timezone.utc)
+        c.closed_reason = "Hết hạn"
+        record_audit(
+            db, actor_id=None, action="campaign.expire", entity_type=ENTITY, entity_id=c.id,
+            before={"status": "published"}, after={"status": "closed"},
+        )
+
+
+def _ensure_no_open_campaign(db: Session, profile_id: int, exclude_id: int | None = None) -> None:
+    _close_expired_open_campaign(db, profile_id)
+    stmt = select(Campaign.id).where(
+        Campaign.profile_id == profile_id, Campaign.status.in_(OPEN_STATUSES)
+    )
+    if exclude_id:
+        stmt = stmt.where(Campaign.id != exclude_id)
+    existing = db.scalars(stmt).first()
+    if existing:
+        raise ConflictError(
+            "Hồ sơ đã có chiến dịch đang mở",
+            code="campaign_already_open",
+            details={"campaign_id": existing},
+        )
+
+
+def create_campaign(db: Session, admin: User, data: CampaignCreate, ip: str | None) -> Campaign:
+    profiles.get_approved_profile(db, data.profile_id)  # 404 / 409 profile_not_approved
+    _ensure_not_past(data.end_date)
+    _ensure_no_open_campaign(db, data.profile_id)
+
+    c = Campaign(
+        **data.model_dump(exclude={"needed_items"}),
+        needed_items=_items(data.needed_items),
+        created_by=admin.id,
+        status=CampaignStatus.DRAFT,
+    )
+    db.add(c)
+    try:
+        db.flush()
+    except IntegrityError:
+        # Hai Admin tạo cùng lúc cho một hồ sơ → index uq_campaigns_open_profile chặn
+        db.rollback()
+        raise ConflictError("Hồ sơ đã có chiến dịch đang mở", code="campaign_already_open")
+    _audit(db, admin, c, "campaign.create", ip,
+           after={"status": "draft", "profile_id": c.profile_id, "title": c.title,
+                  "goal_amount": c.goal_amount})
+    db.commit()
+    return c
+
+
+def update_campaign(
+    db: Session, campaign_id: int, admin: User, data: CampaignUpdate, ip: str | None
+) -> Campaign:
+    c = _lock(db, campaign_id)
+    changes = data.model_dump(exclude_unset=True)
+    for key in ("title", "description", "goal_amount", "start_date", "end_date"):
+        if key in changes and changes[key] is None:
+            raise BadRequestError("Trường này không được để trống", details={"field": key})
+
+    if c.status == CampaignStatus.CLOSED:
+        raise ConflictError("Chiến dịch đã đóng, không thể sửa", code="campaign_closed")
+    if c.status == CampaignStatus.PUBLISHED and (locked := set(changes) - PUBLISHED_EDITABLE):
+        raise ConflictError(
+            "Chiến dịch đã công khai chỉ được sửa mô tả và đánh dấu nổi bật",
+            code="campaign_field_locked",
+            details={"fields": sorted(locked)},
+        )
+
+    start = changes.get("start_date", c.start_date)
+    end = changes.get("end_date", c.end_date)
+    if end <= start:
+        raise BadRequestError("Ngày kết thúc phải sau ngày bắt đầu", code="invalid_dates",
+                              details={"field": "end_date"})
+    if "end_date" in changes:
+        _ensure_not_past(end)
+
+    before, after = {}, {}
+    items = changes.pop("needed_items", None)
+    for key, value in changes.items():
+        if getattr(c, key) != value:
+            before[key], after[key] = getattr(c, key), value
+            setattr(c, key, value)
+    if items is not None:
+        before["needed_items"] = [i.name for i in c.needed_items]
+        c.needed_items = _items(data.needed_items)
+        after["needed_items"] = [i.name for i in c.needed_items]
+
+    if after:
+        db.flush()
+        _audit(db, admin, c, "campaign.update", ip, before=before, after=after)
+    db.commit()
+    return c
+
+
+def publish_campaign(db: Session, campaign_id: int, admin: User, ip: str | None) -> Campaign:
+    c = _lock(db, campaign_id)
+    if c.status != CampaignStatus.DRAFT:
+        raise ConflictError(
+            "Chỉ công khai được chiến dịch nháp",
+            code="invalid_status_transition",
+            details={"status": c.status.value},
+        )
+    profiles.get_approved_profile(db, c.profile_id)  # UC05-E2: hồ sơ không còn hợp lệ
+    _ensure_not_past(c.end_date)
+
+    c.status = CampaignStatus.PUBLISHED
+    c.published_at = datetime.now(timezone.utc)
+    _audit(db, admin, c, "campaign.publish", ip,
+           before={"status": "draft"}, after={"status": "published"})
+    db.commit()
+    return c
+
+
+def close_campaign(
+    db: Session, campaign_id: int, admin: User, reason: str, ip: str | None
+) -> Campaign:
+    c = _lock(db, campaign_id)
+    if c.status != CampaignStatus.PUBLISHED:
+        raise ConflictError(
+            "Chỉ đóng được chiến dịch đang công khai",
+            code="invalid_status_transition",
+            details={"status": c.status.value},
+        )
+    c.status = CampaignStatus.CLOSED
+    c.closed_at = datetime.now(timezone.utc)
+    c.closed_reason = reason
+    _audit(db, admin, c, "campaign.close", ip,
+           before={"status": "published"}, after={"status": "closed", "reason": reason})
+    db.commit()
+    return c
+
+
+# --- Ảnh bìa ------------------------------------------------------------------
+
+
+def set_cover(
+    db: Session, campaign_id: int, admin: User, file: UploadFile, ip: str | None
+) -> Campaign:
+    c = _lock(db, campaign_id)
+    if c.status == CampaignStatus.CLOSED:
+        raise ConflictError("Chiến dịch đã đóng, không thể sửa", code="campaign_closed")
+
+    upload = read_upload(file)
+    if upload.content_type not in COVER_TYPES:
+        raise BadRequestError("Ảnh bìa chỉ nhận JPG, PNG", code="file_type_not_allowed")
+
+    stored = save_file(UPLOAD_SUBDIR, upload)
+    old = c.cover_image
+    try:
+        c.cover_image = stored
+        _audit(db, admin, c, "campaign.set_cover", ip, after={"size_bytes": upload.size})
+        db.commit()
+    except Exception:
+        db.rollback()
+        delete_file(stored)
+        raise
+    if old:
+        delete_file(old)
+    return c
+
+
+def get_cover(db: Session, campaign_id: int, user: User | None):
+    c = get_visible(db, campaign_id, user)
+    if not c.cover_image or not (path := file_path(c.cover_image)).is_file():
+        raise NotFoundError("Chiến dịch chưa có ảnh bìa")
+    return path, ("image/png" if path.suffix == ".png" else "image/jpeg")
+
+
+# --- Cho module donations -----------------------------------------------------
+
+
+def get_campaign_for_donation(db: Session, campaign_id: int) -> Campaign:
+    c = db.get(Campaign, campaign_id)
+    if c is None or c.status == CampaignStatus.DRAFT:
+        raise NotFoundError(NOT_FOUND)
+    if not is_accepting_donations(c):
+        raise ConflictError(
+            "Chiến dịch không nhận quyên góp (chưa bắt đầu hoặc đã đóng)",
+            code="campaign_not_accepting",
+            details={"status": effective_status(c).value},
+        )
+    return c
+
+
+def add_raised_amount(db: Session, campaign_id: int, amount: int) -> None:
+    """Cộng tiền đã xác nhận – một câu UPDATE nguyên tử, không commit (gọi trong transaction
+    xác nhận giao dịch của module donations)."""
+    if amount <= 0:
+        raise ValueError("amount phải > 0")
+    db.execute(
+        update(Campaign)
+        .where(Campaign.id == campaign_id)
+        .values(raised_amount=Campaign.raised_amount + amount)
+    )
