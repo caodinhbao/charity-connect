@@ -7,6 +7,9 @@ khi đọc, không cần tác vụ định kỳ.
 Module khác dùng (donations – D01, D02):
     get_campaign_for_donation(db, campaign_id)   # 404 / 409 campaign_not_accepting
     add_raised_amount(db, campaign_id, amount)   # gọi trong transaction xác nhận giao dịch
+    get_needed_item(db, campaign, item_id)       # 400 item_not_in_campaign
+    adjust_item_progress(db, item_id, pledged=…, received=…)   # tiến độ hiện vật
+    get_item_labels(db, item_ids)                # {id: (tên, đơn vị)}
 """
 
 from datetime import datetime, timezone
@@ -424,3 +427,40 @@ def add_raised_amount(db: Session, campaign_id: int, amount: int) -> None:
         .where(Campaign.id == campaign_id)
         .values(raised_amount=Campaign.raised_amount + amount)
     )
+
+
+# --- Hiện vật (D02) -------------------------------------------------------------
+
+
+def get_needed_item(db: Session, campaign: Campaign, item_id: int) -> CampaignNeededItem:
+    item = db.get(CampaignNeededItem, item_id)
+    if item is None or item.campaign_id != campaign.id:
+        raise BadRequestError(
+            "Hiện vật không thuộc danh sách chiến dịch cần", code="item_not_in_campaign"
+        )
+    return item
+
+
+def adjust_item_progress(db: Session, item_id: int, *, pledged: int = 0, received: int = 0) -> None:
+    """Cộng/trừ tiến độ hiện vật bằng một câu UPDATE nguyên tử, không commit.
+    CHECK ở DB chặn số âm nếu gọi sai."""
+    if pledged or received:
+        db.execute(
+            update(CampaignNeededItem)
+            .where(CampaignNeededItem.id == item_id)
+            .values(
+                pledged_quantity=CampaignNeededItem.pledged_quantity + pledged,
+                received_quantity=CampaignNeededItem.received_quantity + received,
+            )
+        )
+
+
+def get_item_labels(db: Session, item_ids: set[int]) -> dict[int, tuple[str, str]]:
+    if not item_ids:
+        return {}
+    rows = db.execute(
+        select(CampaignNeededItem.id, CampaignNeededItem.name, CampaignNeededItem.unit).where(
+            CampaignNeededItem.id.in_(item_ids)
+        )
+    )
+    return {i: (name, unit) for i, name, unit in rows}

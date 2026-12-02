@@ -232,6 +232,29 @@ Luồng FE: tạo giao dịch → mở `payment_url` → sandbox chuyển về `
 - Audit: `donation.create`, `donation.confirm`, `donation.fail` (actor = hệ thống).
 - Production: đặt `PAYMENT_WEBHOOK_SECRET` ngẫu nhiên ≥ 32 ký tự, nếu không app không khởi động.
 
+## Quyên góp hiện vật (D02)
+
+Prefix `/api/v1/in-kind`. Trạng thái: `pledged → received → delivered`, `pledged → cancelled` (BR-D07).
+
+| Endpoint | Ai | Việc |
+|----------|----|------|
+| `POST ""` | Đã đăng nhập | Cam kết: `campaign_id`, `item_id` (món trong `needed_items`), `quantity`, `delivery_method` (`drop_off`/`post`), `expected_date`, `note` → trả kèm `instructions` (hướng dẫn gửi hàng) |
+| `GET /me` | Đã đăng nhập | Cam kết của tôi (có tên món, đơn vị, tên chiến dịch) |
+| `GET /{id}` | Người cam kết, Admin | Chi tiết |
+| `POST /{id}/cancel` | Người cam kết | Huỷ khi còn `pledged` (lý do tuỳ chọn) |
+| `GET ""` | Admin | Lọc `campaign_id`, `item_id`, `status`, `overdue` |
+| `POST /{id}/receive` | Admin | Đã tiếp nhận: `received_quantity` (có thể khác số cam kết – BR-D09), `note` |
+| `POST /{id}/deliver` | Admin | Đã bàn giao: multipart `file` (JPG/PNG/PDF, **bắt buộc**) + `note` |
+| `POST /{id}/admin-cancel` | Admin | Huỷ cam kết **quá ngày dự kiến**, bắt buộc `reason` |
+| `GET /{id}/proof` | Người cam kết, Admin | Tải minh chứng bàn giao |
+
+- Tiến độ trên `GET /campaigns/{id}` → `needed_items[]`: `pledged_quantity` (đã cam kết, trừ cam kết huỷ), `received_quantity` (đã nhận thực tế), `remaining_quantity` = cần − đã nhận (BR-D08). Cập nhật cùng transaction với việc đổi trạng thái.
+- Chỉ cam kết vào chiến dịch đang nhận quyên góp (409 `campaign_not_accepting`); `expected_date` từ hôm nay đến `end_date` (400 `invalid_expected_date`); món không thuộc chiến dịch → 400 `item_not_in_campaign`. Chiến dịch đóng rồi vẫn tiếp nhận/bàn giao được cam kết cũ.
+- Sai thứ tự (bàn giao khi chưa nhận, huỷ khi đã nhận…) → 409 `invalid_status_transition` với `details: {from, to}`; thiếu minh chứng → 400 `proof_required`.
+- Trigger DB chặn chuyển sai thứ tự, sửa khi đã `delivered`/`cancelled`, và xoá cam kết.
+- Audit: `in_kind.pledge`, `in_kind.cancel`, `in_kind.admin_cancel`, `in_kind.receive`, `in_kind.deliver`.
+- Hướng dẫn gửi hàng lấy địa chỉ từ `IN_KIND_DROPOFF_ADDRESS`.
+
 ## Chạy trên máy
 
 Yêu cầu: Python 3.11, Docker Desktop (đang chạy).
@@ -288,9 +311,10 @@ Bảng hiện có:
 | `profile_documents` | Minh chứng của hồ sơ; chỉ lưu tên file ngẫu nhiên, file nằm trong `UPLOAD_DIR` |
 | `verification_decisions` | Lịch sử quyết định xác minh: admin, quyết định, trạng thái trước/sau, lý do |
 | `campaigns` | Chiến dịch công khai; tiền là BIGINT (VND); `raised_amount` = tổng giao dịch `confirmed` |
-| `campaign_needed_items` | Hiện vật chiến dịch cần: tên, đơn vị, số lượng |
+| `campaign_needed_items` | Hiện vật chiến dịch cần: tên, đơn vị, số lượng, `pledged_quantity`, `received_quantity` |
 | `donations` | Quyên góp tiền: `pending → confirmed / failed`; UNIQUE `(donor_id, idempotency_key)`; trigger chặn sửa/xoá khi đã chốt |
 | `payment_callbacks` | Nhật ký callback thanh toán: chữ ký hợp lệ?, kết quả `applied / duplicate / rejected` |
+| `in_kind_pledges` | Cam kết hiện vật: số cam kết + số thực nhận, cách gửi, ngày dự kiến, minh chứng bàn giao; trigger chặn chuyển sai thứ tự |
 
 Extension `vector` (pgvector) được bật sẵn cho module RAG.
 

@@ -7,7 +7,13 @@ from app.core.db import Base
 from app.modules.audit.models import AuditLog
 from app.modules.auth.models import User, UserRole
 from app.modules.campaigns.models import Campaign, CampaignNeededItem, CampaignStatus
-from app.modules.donations.models import Donation, DonationStatus, PaymentCallback
+from app.modules.donations.models import (
+    Donation,
+    DonationStatus,
+    InKindPledge,
+    InKindStatus,
+    PaymentCallback,
+)
 from app.modules.profiles.models import BeneficiaryProfile, ProfileDocument, ProfileStatus
 from app.modules.verification.models import Decision, VerificationDecision
 
@@ -27,4 +33,6 @@ __all__ = [
     "Donation",
     "DonationStatus",
     "PaymentCallback",
+    "InKindPledge",
+    "InKindStatus",
 ]

@@ -36,6 +36,7 @@ def health() -> JSONResponse:
 # Router các module, prefix /api/v1/<module>
 from app.modules.auth.router import router as auth_router  # noqa: E402
 from app.modules.campaigns.router import router as campaigns_router  # noqa: E402
+from app.modules.donations.in_kind_router import router as in_kind_router  # noqa: E402
 from app.modules.donations.router import router as donations_router  # noqa: E402
 from app.modules.donations.sandbox import router as sandbox_router  # noqa: E402
 from app.modules.profiles.router import router as profiles_router  # noqa: E402
@@ -46,4 +47,5 @@ app.include_router(profiles_router, prefix="/api/v1/profiles", tags=["profiles"]
 app.include_router(verification_router, prefix="/api/v1/verification", tags=["verification"])
 app.include_router(campaigns_router, prefix="/api/v1/campaigns", tags=["campaigns"])
 app.include_router(donations_router, prefix="/api/v1/donations", tags=["donations"])
+app.include_router(in_kind_router, prefix="/api/v1/in-kind", tags=["in-kind"])
 app.include_router(sandbox_router, prefix="/api/v1/sandbox", tags=["sandbox"])
