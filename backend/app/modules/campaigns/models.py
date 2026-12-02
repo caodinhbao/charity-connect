@@ -101,7 +101,12 @@ class Campaign(TimestampMixin, Base):
 
 
 class CampaignNeededItem(Base):
-    """Hiện vật chiến dịch cần (tên, đơn vị, số lượng). Tiến độ cam kết/nhận thuộc D02."""
+    """Hiện vật chiến dịch cần (tên, đơn vị, số lượng) + tiến độ (D02, BR-D08).
+
+    `pledged_quantity`: tổng số đã cam kết (không tính cam kết đã huỷ).
+    `received_quantity`: tổng số thực nhận (chỉ cam kết `received`/`delivered`).
+    Hai số này do module donations cập nhật qua `service.adjust_item_progress`.
+    """
 
     __tablename__ = "campaign_needed_items"
 
@@ -112,10 +117,14 @@ class CampaignNeededItem(Base):
     name: Mapped[str] = mapped_column(String(150), nullable=False)
     unit: Mapped[str] = mapped_column(String(30), nullable=False)
     quantity: Mapped[int] = mapped_column(Integer, nullable=False)
+    pledged_quantity: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    received_quantity: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
 
     campaign: Mapped[Campaign] = relationship(back_populates="needed_items")
 
     __table_args__ = (
         CheckConstraint("quantity > 0", name="quantity_positive"),
+        CheckConstraint("pledged_quantity >= 0", name="pledged_non_negative"),
+        CheckConstraint("received_quantity >= 0", name="received_non_negative"),
         UniqueConstraint("campaign_id", "name"),
     )

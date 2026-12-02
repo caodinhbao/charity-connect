@@ -39,6 +39,9 @@ class Settings(BaseSettings):
     # Trang FE nhận người dùng sau khi thanh toán sandbox: <frontend_url>/donations/<id>/result
     frontend_url: str = "http://localhost:3000"
 
+    # Hướng dẫn gửi hiện vật (UC07 bước 4) – hiện cho nhà hảo tâm sau khi cam kết
+    in_kind_dropoff_address: str = "Điểm tiếp nhận CharityConnect (Admin sẽ liên hệ xác nhận địa chỉ)"
+
     @model_validator(mode="after")
     def _require_real_secret_in_production(self) -> "Settings":
         if self.environment != "production":
