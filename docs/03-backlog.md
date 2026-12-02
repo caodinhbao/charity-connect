@@ -23,7 +23,7 @@ Loại: **BE** = Backend, **FE** = Frontend, **TK** = Thiết kế/tài liệu.
 | [ ] | B02 | Database, migration, dữ liệu seed | BE | TV2 | Tạo lại CSDL thành công |
 | [x] | B03 | Layout responsive, UI kit, API client | FE | TV1 | Header, menu, form, thông báo lỗi dùng chung |
 | [x] | B04 | API auth, role, permission (`require_admin`) | BE | TV1 | User không vào được API Admin |
-| [ ] | B05 | Login/Register/logout + route guard | FE | TV1 | Đăng nhập được trên giao diện |
+| [x] | B05 | Login/Register/logout + route guard | FE | TV1 | Đăng nhập được trên giao diện |
 | [ ] | B06 | Module chung: audit log, xử lý lỗi, phân trang | BE | TV2 | Module khác dùng lại được |
 | [ ] | B07 | Docker Compose đầy đủ (db + be + fe) + CI GitHub Actions | BE | TV2 | `docker compose up` chạy toàn hệ thống; PR tự chạy test |
 

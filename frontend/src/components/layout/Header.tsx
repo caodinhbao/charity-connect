@@ -4,15 +4,15 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { ButtonLink } from "@/components/ui/Button";
-import { cn } from "@/lib/cn";
 import { Container } from "./Container";
 import { isActive, MAIN_NAV } from "./nav";
+import { AccountMenu, MobileAccount } from "./UserMenu";
+import { cn } from "@/lib/cn";
 
 /**
  * Header responsive: desktop hiện menu ngang; mobile (< 768px) có nút ☰ mở menu dọc.
- * Khu vực tài khoản (`AccountActions` cuối file) – B05 thay nút Đăng nhập/Đăng ký bằng menu
- * người dùng (tên, Hồ sơ của tôi, Admin, Đăng xuất) khi đã đăng nhập.
+ * Khu vực tài khoản (UserMenu.tsx): chưa đăng nhập → Đăng nhập/Đăng ký;
+ * đã đăng nhập → menu người dùng (Tài khoản, Quản trị nếu là Admin, Đăng xuất).
  */
 export function Header() {
   const pathname = usePathname();
@@ -53,7 +53,7 @@ export function Header() {
         </nav>
 
         <div className="hidden items-center gap-2 md:flex">
-          <AccountActions />
+          <AccountMenu />
         </div>
 
         <button
@@ -86,21 +86,12 @@ export function Header() {
                 </Link>
               ))}
             </nav>
-            <div className="grid grid-cols-2 gap-2 border-t border-line pt-3">
-              <AccountActions block />
+            <div className="border-t border-line pt-3">
+              <MobileAccount />
             </div>
           </Container>
         </div>
       )}
     </header>
-  );
-}
-
-function AccountActions({ block = false }: { block?: boolean }) {
-  return (
-    <>
-      <ButtonLink href="/login" variant="outline" block={block}>Đăng nhập</ButtonLink>
-      <ButtonLink href="/register" block={block}>Đăng ký</ButtonLink>
-    </>
   );
 }
