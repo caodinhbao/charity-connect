@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from "next";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { ToastProvider } from "@/components/ui/Toast";
+import { AuthProvider } from "@/lib/auth/AuthProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -31,11 +32,13 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           Bỏ qua menu
         </a>
         <ToastProvider>
-          <Header />
-          <main id="main" className="flex-1 py-6 sm:py-10">
-            {children}
-          </main>
-          <Footer />
+          <AuthProvider>
+            <Header />
+            <main id="main" className="flex-1 py-6 sm:py-10">
+              {children}
+            </main>
+            <Footer />
+          </AuthProvider>
         </ToastProvider>
       </body>
     </html>

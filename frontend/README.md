@@ -21,7 +21,7 @@ NEXT_PUBLIC_API_URL=http://localhost:8000
 | `npm run dev` | Chạy dev, tự tải lại |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | Kiểm tra kiểu TypeScript |
-| `npm test` | Test (Vitest) |
+| `npm test` | Test (Vitest + Testing Library) |
 | `npm run build && npm start` | Chạy bản production |
 
 CI chạy đủ lint → typecheck → test → build cho mỗi PR.
@@ -33,13 +33,19 @@ CI chạy đủ lint → typecheck → test → build cho mỗi PR.
 ```
 src/
 ├── app/                    # Trang (App Router): layout.tsx, page.tsx, not-found, error
+│   ├── (auth)/login, register   # Đăng nhập / đăng ký
+│   ├── account/            # Tài khoản của tôi (cần đăng nhập)
+│   ├── admin/              # Khu Admin – layout.tsx chặn người không phải Admin
 │   └── ui/                 # Trang tra cứu UI kit (chỉ dev)
 ├── components/
-│   ├── layout/             # Header (menu mobile), Footer, Container, PageHeader, nav.ts
+│   ├── auth/               # LoginForm, RegisterForm, RequireAuth (route guard)
+│   ├── layout/             # Header (menu mobile), UserMenu, Footer, Container, nav.ts
 │   └── ui/                 # UI kit dùng chung – import từ "@/components/ui"
 └── lib/
     ├── api/client.ts       # API client: api.get/post/patch/put/delete, ApiError
     ├── api/types.ts        # Kiểu dùng chung: Page<T>, User, lỗi API…
+    ├── auth/AuthProvider.tsx  # useAuth(): user, status, login, register, logout
+    ├── auth/redirect.ts    # safeNext (chống open redirect), loginUrl
     ├── auth/token.ts       # Lưu access token (localStorage, có hạn)
     ├── format.ts           # formatVND, formatDate, formatDateTime, formatPercent
     └── cn.ts               # Ghép className
@@ -66,6 +72,28 @@ await api.post("/api/v1/auth/login", body, { auth: false });   // không gửi t
 - Lỗi 422 → `err.fieldErrors` = `{ "email": "…", "needed_items.0.quantity": "…" }` để hiện dưới từng ô.
 - Mất mạng → `code: "network_error"`, quá 20 giây → `"timeout"`; 401 → tự xoá token.
 - Đường dẫn backend trả về (`payment_url`, `cover_url`) → `absoluteApiUrl(path)`.
+
+## Đăng nhập & phân quyền (B05)
+
+```tsx
+import { useAuth } from "@/lib/auth/AuthProvider";
+import { RequireAuth } from "@/components/auth/RequireAuth";
+
+const { user, status, isAdmin, logout } = useAuth();   // status: loading | authenticated | anonymous | error
+
+// Trang cần đăng nhập (C02 hồ sơ, D03 lịch sử quyên góp…)
+export default function MyProfilesPage() {
+  return <RequireAuth><MyProfiles /></RequireAuth>;
+}
+```
+
+- **Trang Admin**: đặt dưới `src/app/admin/…` – `admin/layout.tsx` đã bọc `<RequireAuth role="admin">`, không cần làm gì thêm.
+- Chưa đăng nhập → chuyển sang `/login?next=<trang đang mở>`, đăng nhập xong quay lại đúng trang. `next` chỉ nhận đường dẫn nội bộ (`safeNext`).
+- Token hết hạn (đến giờ, hoặc API trả 401) → tự thoát, trang cần đăng nhập chuyển sang `/login?reason=expired` (hiện "Phiên đăng nhập đã hết hạn").
+- Đăng xuất = xoá token (JWT không lưu phía server); đang ở trang cần đăng nhập thì về trang chủ. Đăng nhập/đăng xuất ở tab khác → tab này cập nhật theo.
+- Mất mạng khi kiểm tra đăng nhập → báo lỗi + nút "Thử lại", **không** xoá token.
+- Thêm link vào menu người dùng (Tài khoản của tôi, Quản trị…): sửa `accountLinks` trong `components/layout/UserMenu.tsx`.
+- Guard chỉ là lớp giao diện: quyền thật do backend kiểm tra ở mọi API (NFR-SEC-02). Không đặt dữ liệu riêng tư trong server component của trang Admin – lấy qua API kèm token.
 
 ## UI kit
 

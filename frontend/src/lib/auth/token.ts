@@ -48,6 +48,11 @@ export const tokenStore = {
     return data.token;
   },
 
+  /** Thời điểm token hết hạn (epoch ms), hoặc null nếu chưa đăng nhập */
+  expiresAt(): number | null {
+    return read()?.expiresAt ?? null;
+  },
+
   /** `expiresIn` tính bằng giây (trường `expires_in` của API đăng nhập) */
   set(token: string, expiresIn: number): void {
     const data: Stored = { token, expiresAt: Date.now() + expiresIn * 1000 };
