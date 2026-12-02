@@ -65,30 +65,32 @@ jobs:
         run: docker build -t charity-connect-backend:ci backend
 
   frontend:
-    name: Frontend – lint & build
+    name: Frontend – lint, test & build
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
     steps:
       - uses: actions/checkout@v4
-
-      # Tự bỏ qua cho đến khi TV1 thêm khung Next.js (frontend/package.json)
-      - name: Kiểm tra đã có frontend chưa
-        id: fe
-        run: |
-          if [ -f frontend/package.json ]; then echo "exists=true" >> "$GITHUB_OUTPUT"
-          else echo "Chưa có frontend/package.json – bỏ qua"; echo "exists=false" >> "$GITHUB_OUTPUT"; fi
-
-      - if: steps.fe.outputs.exists == 'true'
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - if: steps.fe.outputs.exists == 'true'
-        working-directory: frontend
-        run: npm ci
-      - if: steps.fe.outputs.exists == 'true'
-        working-directory: frontend
+      - run: npm ci
+      - name: Lint
         run: npm run lint
-      - if: steps.fe.outputs.exists == 'true'
-        working-directory: frontend
+      - name: Kiểm tra kiểu TypeScript
+        run: npm run typecheck
+      - name: Test
+        run: npm test
+      - name: Build
         run: npm run build
+
+  frontend-docker:
+    name: Frontend – build Docker image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: docker build -t charity-connect-frontend:ci frontend

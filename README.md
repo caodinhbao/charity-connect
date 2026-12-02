@@ -43,16 +43,16 @@ Yêu cầu: Docker Desktop (đang chạy). Dùng `docker compose` hoặc `docker
 
 ```bash
 cp .env.example .env
-docker compose up -d --build   # db (localhost:5432) + backend (localhost:8000, tự chạy migration)
+docker compose up -d --build   # db (5432) + backend (8000, tự chạy migration) + frontend (3000)
 docker compose logs -f backend # xem log
 docker compose down            # tắt (dữ liệu DB vẫn giữ trong volume pgdata)
 ```
 
-Kiểm tra: http://localhost:8000/health → `{"status": "ok", "database": "ok"}` · API docs: http://localhost:8000/docs
+Kiểm tra: web http://localhost:3000 · http://localhost:8000/health → `{"status": "ok", "database": "ok"}` · API docs: http://localhost:8000/docs
 
-**Cách 2 – Chỉ chạy DB bằng Docker, backend chạy trực tiếp** (để sửa code, tự reload): xem [backend/README.md](backend/README.md).
+**Cách 2 – Chỉ chạy DB bằng Docker, backend/frontend chạy trực tiếp** (để sửa code, tự reload): xem [backend/README.md](backend/README.md) và [frontend/README.md](frontend/README.md).
 
-Frontend: TV1 bổ sung hướng dẫn trong [frontend/README.md](frontend/README.md) (B03).
+> Đổi nhánh rồi `--build` lại: nếu DB đã chạy migration của nhánh khác mới hơn, backend báo `Can't locate revision` và khởi động lại liên tục. Chuyển về nhánh có migration đó (hoặc `docker compose down -v` để xoá DB dev và tạo lại).
 
 ## CI
 
@@ -62,7 +62,8 @@ GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) chạy tr�
 |-----|--------|
 | Backend – test | Postgres + pgvector thật, `alembic check` (model khớp migration), `pytest` (thiếu DB là fail) |
 | Backend – build Docker image | Đảm bảo `backend/Dockerfile` build được |
-| Frontend – lint & build | `npm ci`, `lint`, `build` – tự bỏ qua khi chưa có `frontend/package.json` |
+| Frontend – lint, test & build | `npm ci`, `lint`, `typecheck`, `test` (Vitest), `build` |
+| Frontend – build Docker image | Đảm bảo `frontend/Dockerfile` build được |
 
 PR chỉ merge khi CI xanh.
 
