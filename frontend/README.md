@@ -35,15 +35,19 @@ src/
 ├── app/                    # Trang (App Router): layout.tsx, page.tsx, not-found, error
 │   ├── (auth)/login, register   # Đăng nhập / đăng ký
 │   ├── account/            # Tài khoản của tôi (cần đăng nhập)
+│   ├── campaigns/          # Danh sách (?q=&category=…) + chi tiết /campaigns/[id]
 │   ├── admin/              # Khu Admin – layout.tsx chặn người không phải Admin
 │   └── ui/                 # Trang tra cứu UI kit (chỉ dev)
 ├── components/
 │   ├── auth/               # LoginForm, RegisterForm, RequireAuth (route guard)
+│   ├── campaigns/          # CampaignCard, CampaignBrowser, CampaignDetail, NeededItems, DonorList
 │   ├── layout/             # Header (menu mobile), UserMenu, Footer, Container, nav.ts
 │   └── ui/                 # UI kit dùng chung – import từ "@/components/ui"
 └── lib/
     ├── api/client.ts       # API client: api.get/post/patch/put/delete, ApiError
     ├── api/types.ts        # Kiểu dùng chung: Page<T>, User, lỗi API…
+    ├── api/campaigns.ts    # Kiểu + hàm gọi API chiến dịch, người ủng hộ
+    ├── useFetch.ts         # useFetch(key, fetcher): data/error/loading/reload, tự huỷ yêu cầu cũ
     ├── auth/AuthProvider.tsx  # useAuth(): user, status, login, register, logout
     ├── auth/redirect.ts    # safeNext (chống open redirect), loginUrl
     ├── auth/token.ts       # Lưu access token (localStorage, có hạn)
