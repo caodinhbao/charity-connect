@@ -407,6 +407,13 @@ def get_campaign_for_donation(db: Session, campaign_id: int) -> Campaign:
     return c
 
 
+def get_titles(db: Session, campaign_ids: set[int]) -> dict[int, str]:
+    if not campaign_ids:
+        return {}
+    rows = db.execute(select(Campaign.id, Campaign.title).where(Campaign.id.in_(campaign_ids)))
+    return {cid: title for cid, title in rows}
+
+
 def add_raised_amount(db: Session, campaign_id: int, amount: int) -> None:
     """Cộng tiền đã xác nhận – một câu UPDATE nguyên tử, không commit (gọi trong transaction
     xác nhận giao dịch của module donations)."""

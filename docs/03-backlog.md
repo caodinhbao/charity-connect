@@ -42,7 +42,7 @@ Loại: **BE** = Backend, **FE** = Frontend, **TK** = Thiết kế/tài liệu.
 ## D. Quyên góp & minh bạch (Tuần 8–9)
 | | Mã | Đầu việc | Loại | Người | Kết quả cần đạt |
 |--|----|----------|------|-------|-----------------|
-| [ ] | D01 | Thanh toán sandbox có xác nhận + idempotency | BE | TV2 | Không cộng tiền pending/trùng |
+| [x] | D01 | Thanh toán sandbox có xác nhận + idempotency | BE | TV2 | Không cộng tiền pending/trùng |
 | [ ] | D02 | API hiện vật: cam kết → tiếp nhận → bàn giao | BE | TV2 | Phân biệt cam kết và đã nhận |
 | [ ] | D03 | UI quyên góp tiền/hiện vật + lịch sử | FE | TV2 | Thể hiện rõ mọi trạng thái |
 | [ ] | D04 | API chi tiêu, báo cáo, tổng hợp thu chi | BE | TV1 | Khớp các khoản thu đã xác nhận |

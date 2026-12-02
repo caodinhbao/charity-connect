@@ -34,14 +34,21 @@ class Settings(BaseSettings):
     upload_dir: str = "uploads"
     max_upload_mb: int = 5
 
+    # Khoá ký HMAC callback thanh toán (NFR-SEC-04). Sandbox và backend dùng chung khoá này.
+    payment_webhook_secret: str = "change-me"
+    # Trang FE nhận người dùng sau khi thanh toán sandbox: <frontend_url>/donations/<id>/result
+    frontend_url: str = "http://localhost:3000"
+
     @model_validator(mode="after")
     def _require_real_secret_in_production(self) -> "Settings":
-        if self.environment == "production" and (
-            self.jwt_secret in INSECURE_JWT_SECRETS or len(self.jwt_secret) < 32
-        ):
-            raise ValueError(
-                "JWT_SECRET phải là chuỗi ngẫu nhiên ≥ 32 ký tự khi ENVIRONMENT=production"
-            )
+        if self.environment != "production":
+            return self
+        for name in ("jwt_secret", "payment_webhook_secret"):
+            value = getattr(self, name)
+            if value in INSECURE_JWT_SECRETS or len(value) < 32:
+                raise ValueError(
+                    f"{name.upper()} phải là chuỗi ngẫu nhiên ≥ 32 ký tự khi ENVIRONMENT=production"
+                )
         return self
 
     @property

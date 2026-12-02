@@ -1,4 +1,5 @@
-"""Nghiệp vụ tài khoản. Module khác dùng `dependencies.py`, không gọi trực tiếp file này."""
+"""Nghiệp vụ tài khoản. Module khác dùng `dependencies.py` để xác thực; từ file này
+chỉ dùng hàm đọc như `get_full_names`."""
 
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -9,6 +10,14 @@ from app.core.security import hash_password, verify_password
 from app.modules.audit.service import record_audit
 from app.modules.auth.models import User, UserRole
 from app.modules.auth.schemas import RegisterIn
+
+
+def get_full_names(db: Session, user_ids: set[int]) -> dict[int, str]:
+    """{id: họ tên} – cho module khác hiển thị tên (vd. danh sách người ủng hộ)."""
+    if not user_ids:
+        return {}
+    rows = db.execute(select(User.id, User.full_name).where(User.id.in_(user_ids)))
+    return {uid: name for uid, name in rows}
 
 
 def get_user_by_email(db: Session, email: str) -> User | None:
