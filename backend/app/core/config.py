@@ -29,6 +29,11 @@ class Settings(BaseSettings):
     # Chuỗi phân tách bằng dấu phẩy, ví dụ: "http://localhost:3000,http://127.0.0.1:3000"
     cors_origins: str = "http://localhost:3000"
 
+    # Thư mục lưu file upload (minh chứng hồ sơ, chứng từ…). KHÔNG phục vụ tĩnh:
+    # file chỉ tải về qua API có kiểm tra quyền.
+    upload_dir: str = "uploads"
+    max_upload_mb: int = 5
+
     @model_validator(mode="after")
     def _require_real_secret_in_production(self) -> "Settings":
         if self.environment == "production" and (
