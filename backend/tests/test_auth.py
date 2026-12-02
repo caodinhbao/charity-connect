@@ -55,7 +55,10 @@ def test_token_contains_user_and_expiry():
 def test_production_rejects_default_jwt_secret():
     with pytest.raises(ValidationError, match="JWT_SECRET"):
         Settings(environment="production", jwt_secret="change-me")
-    Settings(environment="production", jwt_secret="x" * 32)  # hợp lệ
+    with pytest.raises(ValidationError, match="PAYMENT_WEBHOOK_SECRET"):
+        Settings(environment="production", jwt_secret="x" * 32)
+    # hợp lệ
+    Settings(environment="production", jwt_secret="x" * 32, payment_webhook_secret="y" * 32)
 
 
 # --- Đăng ký ------------------------------------------------------------------

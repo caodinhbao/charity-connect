@@ -208,6 +208,30 @@ campaign = get_campaign_for_donation(db, campaign_id)  # 404 / 409 campaign_not_
 add_raised_amount(db, campaign_id, amount)             # trong transaction xác nhận giao dịch
 ```
 
+## Quyên góp tiền qua sandbox (D01)
+
+Prefix `/api/v1/donations` (+ trang sandbox `/api/v1/sandbox`).
+
+| API | Ai | Mô tả |
+|-----|----|-------|
+| `POST ""` | Đã đăng nhập | `{campaign_id, amount, message?, is_anonymous, idempotency_key}` → giao dịch `pending` + `payment_url` |
+| `GET /{id}` | Người quyên góp, Admin | Trạng thái giao dịch (trang kết quả hỏi lại định kỳ khi còn `pending`) |
+| `GET /me` | Đã đăng nhập | Lịch sử quyên góp của tôi |
+| `GET /campaigns/{campaign_id}/donors` | Mọi người | Người ủng hộ: chỉ `confirmed`, ẩn danh hiện "Ẩn danh" |
+| `GET ""` | Admin | Mọi giao dịch, lọc `campaign_id`, `status` |
+| `POST /callback` | Cổng thanh toán | Body JSON `{payment_ref, result: success/failed, amount}`, header `X-Signature` = HMAC-SHA256 hex của body |
+| `GET/POST /api/v1/sandbox/pay/{ref}` | Ai có link | Trang thanh toán giả lập: nút Thành công / Thất bại → gửi callback có chữ ký |
+
+Luồng FE: tạo giao dịch → mở `payment_url` → sandbox chuyển về `FRONTEND_URL/donations/{id}/result` → FE gọi `GET /donations/{id}` đến khi hết `pending`.
+
+- **Idempotency**: `idempotency_key` (8–64 ký tự `A-Z a-z 0-9 _ -`, FE sinh UUID mỗi lần bấm Thanh toán). Cùng key → trả giao dịch cũ (200); cùng key nhưng khác chiến dịch/số tiền → 409 `idempotency_key_reused`. Key duy nhất **theo từng người**. Thử lại sau khi thất bại → key mới.
+- **Callback**: sai chữ ký → 401 `invalid_signature`; sai số tiền → 400 `amount_mismatch` (giữ `pending`); trùng → 200 `outcome: duplicate`, không cộng lần hai. Mọi callback ghi vào `payment_callbacks`.
+- `confirmed` → cộng `campaigns.raised_amount` **trong cùng transaction**; `pending`/`failed` không bao giờ được cộng.
+- Số tiền: số nguyên VND, 10.000 – 1.000.000.000. Chiến dịch nháp → 404; đã đóng/hết hạn/chưa bắt đầu → 409 `campaign_not_accepting`.
+- Giao dịch `confirmed`/`failed` **không sửa, không xoá được** – trigger DB chặn (BR-D05).
+- Audit: `donation.create`, `donation.confirm`, `donation.fail` (actor = hệ thống).
+- Production: đặt `PAYMENT_WEBHOOK_SECRET` ngẫu nhiên ≥ 32 ký tự, nếu không app không khởi động.
+
 ## Chạy trên máy
 
 Yêu cầu: Python 3.11, Docker Desktop (đang chạy).
@@ -265,6 +289,8 @@ Bảng hiện có:
 | `verification_decisions` | Lịch sử quyết định xác minh: admin, quyết định, trạng thái trước/sau, lý do |
 | `campaigns` | Chiến dịch công khai; tiền là BIGINT (VND); `raised_amount` = tổng giao dịch `confirmed` |
 | `campaign_needed_items` | Hiện vật chiến dịch cần: tên, đơn vị, số lượng |
+| `donations` | Quyên góp tiền: `pending → confirmed / failed`; UNIQUE `(donor_id, idempotency_key)`; trigger chặn sửa/xoá khi đã chốt |
+| `payment_callbacks` | Nhật ký callback thanh toán: chữ ký hợp lệ?, kết quả `applied / duplicate / rejected` |
 
 Extension `vector` (pgvector) được bật sẵn cho module RAG.
 
