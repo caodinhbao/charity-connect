@@ -35,15 +35,19 @@ services:
       db:
         condition: service_healthy
 
-  # frontend: TV1 bổ sung sau khi có khung Next.js (B03), dạng:
-  # frontend:
-  #   build: ./frontend
-  #   environment:
-  #     NEXT_PUBLIC_API_URL: http://localhost:8000
-  #   ports:
-  #     - "3000:3000"
-  #   depends_on:
-  #     - backend
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Địa chỉ backend mà TRÌNH DUYỆT gọi (không phải `backend` trong mạng Docker);
+        # nhúng vào JS lúc build → đổi giá trị thì phải build lại.
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
 
 volumes:
   pgdata:
