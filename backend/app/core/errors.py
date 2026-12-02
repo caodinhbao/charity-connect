@@ -104,7 +104,8 @@ async def _validation_error_handler(_: Request, exc: RequestValidationError) -> 
             # Bỏ phần "body"/"query"/"path" ở đầu để frontend map thẳng vào tên trường
             "field": ".".join(str(p) for p in err["loc"][1:]) or str(err["loc"][0]),
             "location": err["loc"][0],
-            "message": err["msg"],
+            # Lỗi tự viết trong validator (raise ValueError("...")) bị Pydantic thêm tiền tố
+            "message": err["msg"].removeprefix("Value error, "),
             "type": err["type"],
         }
         for err in exc.errors()

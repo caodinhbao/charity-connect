@@ -7,6 +7,7 @@ from app.core.db import Base
 from app.modules.audit.models import AuditLog
 from app.modules.auth.models import User, UserRole
 from app.modules.profiles.models import BeneficiaryProfile, ProfileDocument, ProfileStatus
+from app.modules.verification.models import Decision, VerificationDecision
 
 __all__ = [
     "Base",
@@ -16,4 +17,6 @@ __all__ = [
     "BeneficiaryProfile",
     "ProfileDocument",
     "ProfileStatus",
+    "Decision",
+    "VerificationDecision",
 ]

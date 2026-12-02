@@ -32,7 +32,7 @@ Loại: **BE** = Backend, **FE** = Frontend, **TK** = Thiết kế/tài liệu.
 |--|----|----------|------|-------|-----------------|
 | [x] | C01 | API tạo/xem/cập nhật hồ sơ, upload có kiểm soát | BE | TV1 | Không xem được hồ sơ người khác |
 | [ ] | C02 | Form hồ sơ + trang trạng thái duyệt | FE | TV1 | Người dùng gửi hồ sơ thành công |
-| [ ] | C03 | API Admin xác minh, duyệt/từ chối | BE | TV1 | Có lý do và audit log |
+| [x] | C03 | API Admin xác minh, duyệt/từ chối | BE | TV1 | Có lý do và audit log |
 | [ ] | C04 | UI Admin duyệt hồ sơ | FE | TV1 | Duyệt/từ chối có lý do trên giao diện |
 | [ ] | C05 | API chiến dịch: tạo từ hồ sơ hợp lệ, lọc, phân trang | BE | TV2 | Chỉ trả chiến dịch được phép xem |
 | [ ] | C06 | UI danh sách + chi tiết chiến dịch, tiến độ | FE | TV2 | Lọc, phân trang, xem chi tiết |

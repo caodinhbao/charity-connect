@@ -148,6 +148,27 @@ Mọi API đều cần đăng nhập. Prefix `/api/v1/profiles`.
 - Chỉ nhận JPG, PNG, PDF, xác định bằng **nội dung file** (không tin tên/Content-Type). Tối đa `MAX_UPLOAD_MB` (mặc định 5).
 - Lưu vào `UPLOAD_DIR` với tên ngẫu nhiên; thư mục này **không** được phục vụ tĩnh. Trong Docker là volume `uploads`.
 
+## Xác minh hồ sơ (C03)
+
+Chỉ Admin. Prefix `/api/v1/verification`.
+
+| API | Mô tả |
+|-----|-------|
+| `GET /profiles?status=&q=` | Danh sách hồ sơ (không gồm bản nháp), gửi sớm nhất lên trước. `q` tìm theo mã hồ sơ hoặc họ tên |
+| `GET /profiles/{id}` | Chi tiết hồ sơ + minh chứng + `decisions` (lịch sử quyết định) |
+| `POST /profiles/{id}/decision` | `{decision, note}` với `decision` = `approve` / `reject` / `request_info` |
+
+```
+submitted ──approve──────▶ approved        (được tạo chiến dịch)
+          ──reject───────▶ rejected        (bắt buộc note)
+          ──request_info─▶ need_more_info  (bắt buộc note) → chủ hồ sơ sửa, gửi lại → submitted
+```
+
+- Chỉ quyết định được hồ sơ `submitted`; khác đi → 409 `profile_status_changed` (Admin khác đã xử lý → tải lại).
+- Thiếu `note` khi `reject` / `request_info` → 422. `note` hiện cho chủ hồ sơ qua `review_note`.
+- Mỗi quyết định lưu vào bảng `verification_decisions` và ghi audit `profile.approve` / `profile.reject` / `profile.request_info`.
+- Tải minh chứng: Admin dùng `GET /api/v1/profiles/{id}/documents/{doc_id}`.
+
 Module khác dùng qua service:
 
 ```python
@@ -210,6 +231,7 @@ Bảng hiện có:
 | `audit_logs` | Chỉ thêm: trigger trong DB chặn UPDATE/DELETE/TRUNCATE. `actor_id` NULL = hệ thống |
 | `beneficiary_profiles` | Hồ sơ hoàn cảnh (dữ liệu riêng tư). `status` = `draft/submitted/need_more_info/approved/rejected` |
 | `profile_documents` | Minh chứng của hồ sơ; chỉ lưu tên file ngẫu nhiên, file nằm trong `UPLOAD_DIR` |
+| `verification_decisions` | Lịch sử quyết định xác minh: admin, quyết định, trạng thái trước/sau, lý do |
 
 Extension `vector` (pgvector) được bật sẵn cho module RAG.
 
