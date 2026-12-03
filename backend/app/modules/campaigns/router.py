@@ -17,6 +17,7 @@ from app.modules.campaigns.schemas import (
     CloseIn,
     EligibleProfileOut,
     FilterOptionsOut,
+    StatsOut,
     SortBy,
 )
 
@@ -53,6 +54,20 @@ def list_campaigns(
         db, user, params, q=q, category=category, region=region,
         status=status, featured=featured, sort=sort,
     )
+
+
+@router.get("/stats", response_model=StatsOut, summary="Số liệu tổng cho trang chủ")
+def home_stats(db: Session = Depends(get_db)):
+    return service.home_stats(db)
+
+
+@router.get(
+    "/featured",
+    response_model=list[CampaignOut],
+    summary="Tối đa 6 chiến dịch nổi bật: Admin đánh dấu trước, rồi gần đạt mục tiêu",
+)
+def featured(db: Session = Depends(get_db)):
+    return service.featured_campaigns(db)
 
 
 @router.get(

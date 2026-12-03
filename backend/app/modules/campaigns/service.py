@@ -177,6 +177,52 @@ def list_campaigns(
     )
 
 
+FEATURED_LIMIT = 6
+
+
+def _accepting_filter():
+    today = today_vn()
+    return and_(
+        Campaign.status == CampaignStatus.PUBLISHED,
+        Campaign.start_date <= today,
+        Campaign.end_date >= today,
+    )
+
+
+def home_stats(db: Session) -> dict[str, int]:
+    """S-C01: số liệu tổng. Không tính bản nháp; tiền chỉ gồm giao dịch đã xác nhận."""
+    visible = Campaign.status != CampaignStatus.DRAFT
+    total, count = db.execute(
+        select(func.coalesce(func.sum(Campaign.raised_amount), 0), func.count()).where(visible)
+    ).one()
+    active = db.scalar(select(func.count()).select_from(Campaign).where(_accepting_filter()))
+    items = db.scalar(
+        select(func.coalesce(func.sum(CampaignNeededItem.received_quantity), 0))
+        .join(Campaign, Campaign.id == CampaignNeededItem.campaign_id)
+        .where(visible)
+    )
+    return {
+        "total_raised": int(total),
+        "campaigns": count,
+        "active_campaigns": active,
+        "items_received": int(items),
+    }
+
+
+def featured_campaigns(db: Session) -> list[CampaignOut]:
+    """FR-CAM-09: tối đa 6 chiến dịch đang nhận quyên góp – Admin đánh dấu nổi bật trước,
+    sau đó tới chiến dịch gần đạt mục tiêu nhất (chưa đạt xếp trước đã vượt)."""
+    ratio = Campaign.raised_amount * 1.0 / Campaign.goal_amount
+    reached = case((Campaign.raised_amount >= Campaign.goal_amount, 1), else_=0)
+    rows = db.scalars(
+        select(Campaign)
+        .where(_accepting_filter())
+        .order_by(Campaign.is_featured.desc(), reached, ratio.desc(), Campaign.id.desc())
+        .limit(FEATURED_LIMIT)
+    )
+    return [to_out(c) for c in rows]
+
+
 def filter_options(db: Session) -> dict[str, list[str]]:
     """Danh mục / khu vực của các chiến dịch khách xem được (không gồm nháp)."""
     visible = Campaign.status != CampaignStatus.DRAFT

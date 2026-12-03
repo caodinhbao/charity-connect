@@ -459,3 +459,38 @@ def test_filter_options_only_from_visible_campaigns(client, admin, make_profile,
     _create(client, admin, make_profile(), category="bi-mat", region="Nháp")  # nháp → không lộ
     body = client.get(f"{BASE}/filters").json()
     assert body == {"categories": ["giao-duc", "ha-tang", "y-te"], "regions": ["Huế", "Lào Cai"]}
+
+
+# --- Trang chủ (C08) ------------------------------------------------------------
+
+
+@pytest.mark.db
+def test_home_stats(client, admin, make_profile, three, db_session):
+    _create(client, admin, make_profile(), goal_amount=999)  # nháp → không tính
+    body = client.get(f"{BASE}/stats").json()
+    assert body["total_raised"] == 35_000_000
+    assert body["campaigns"] == 3
+    assert body["active_campaigns"] == 3
+    assert body["items_received"] == 0
+
+
+@pytest.mark.db
+def test_featured_order_and_limit(client, admin, make_profile, three, db_session):
+    a, b, c = three  # a 10%, b 150% (đã đạt), c 50% + nổi bật
+    ids = [x["id"] for x in client.get(f"{BASE}/featured").json()]
+    assert ids == [c, a, b]  # nổi bật trước; chưa đạt trước đã đạt
+
+    for _ in range(6):
+        _published(client, admin, make_profile())
+    body = client.get(f"{BASE}/featured").json()
+    assert len(body) == 6 and body[0]["id"] == c
+    assert "profile_id" not in body[0]  # chỉ dữ liệu công khai
+
+
+@pytest.mark.db
+def test_featured_excludes_closed_and_draft(client, admin, make_profile, three):
+    a, b, c = three
+    client.post(f"{BASE}/{c}/close", json={"reason": "Đủ"}, headers=admin)
+    _create(client, admin, make_profile())
+    ids = [x["id"] for x in client.get(f"{BASE}/featured").json()]
+    assert ids == [a, b]
