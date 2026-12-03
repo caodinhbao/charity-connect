@@ -42,9 +42,11 @@ _STATUS_TEXT = {
 }
 
 
-def _page(body: str, status_code: int = 200) -> HTMLResponse:
+def _page(body: str, status_code: int = 200, redirect_to: str | None = None) -> HTMLResponse:
+    # Sau khi thanh toán: tự quay về trang kết quả của FE sau 2 giây (vẫn có link bấm tay)
+    refresh = f"<meta http-equiv='refresh' content='2;url={escape(redirect_to)}'>" if redirect_to else ""
     html = (
-        "<!doctype html><html lang='vi'><head><meta charset='utf-8'>"
+        f"<!doctype html><html lang='vi'><head><meta charset='utf-8'>{refresh}"
         "<meta name='viewport' content='width=device-width,initial-scale=1'>"
         f"<title>Sandbox thanh toán</title><style>{_STYLE}</style></head>"
         f"<body><div class='box'><span class='tag'>SANDBOX – KHÔNG TRỪ TIỀN THẬT</span>{body}"
@@ -57,9 +59,12 @@ def _vnd(amount: int) -> str:
     return f"{amount:,}".replace(",", ".") + " đ"
 
 
+def _result_url(donation_id: int) -> str:
+    return f"{get_settings().frontend_url.rstrip('/')}/donations/{donation_id}/result"
+
+
 def _back_link(donation_id: int) -> str:
-    url = f"{get_settings().frontend_url.rstrip('/')}/donations/{donation_id}/result"
-    return f"<p><a href='{escape(url)}'>Quay lại CharityConnect</a></p>"
+    return f"<p><a href='{escape(_result_url(donation_id))}'>Quay lại CharityConnect</a></p>"
 
 
 @router.get("/pay/{payment_ref}", response_class=HTMLResponse, summary="Trang thanh toán giả lập")
@@ -96,5 +101,8 @@ def pay_submit(
         d, _ = service.handle_callback(db, body, signature)
     except AppError as exc:
         return _page(f"<h2>Lỗi</h2><p>{escape(exc.message)}</p>", exc.status_code)
-    return _page(f"<h2>{_STATUS_TEXT[d.status]}</h2>"
-                 f"<div class='amount'>{_vnd(d.amount)}</div>{_back_link(d.id)}")
+    return _page(
+        f"<h2>{_STATUS_TEXT[d.status]}</h2>"
+        f"<div class='amount'>{_vnd(d.amount)}</div>{_back_link(d.id)}",
+        redirect_to=_result_url(d.id),
+    )

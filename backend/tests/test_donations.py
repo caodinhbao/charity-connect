@@ -297,6 +297,9 @@ def test_sandbox_success_flow(client, donor, campaign, db_session):
     done = client.post(body["payment_url"], data={"result": "success"})
     assert done.status_code == 200 and "Thanh toán thành công" in done.text
     assert _raised(db_session, campaign) == 150_000
+    # Tự quay về trang kết quả của FE (S-D02)
+    result_url = f"http://localhost:3000/donations/{body['id']}/result"
+    assert f"<meta http-equiv='refresh' content='2;url={result_url}'>" in done.text
 
     # Bấm lại (F5) không cộng thêm
     client.post(body["payment_url"], data={"result": "success"})

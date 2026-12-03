@@ -180,6 +180,9 @@ describe("CampaignDetail (S-C03)", () => {
 
     expect(await screen.findByText("Ẩn danh")).toBeTruthy();
     expect(screen.getByText("50.000 đ")).toBeTruthy();
+    const donate = screen.getAllByRole("link", { name: "Quyên góp tiền" })[0];
+    expect(donate.getAttribute("href")).toBe("/campaigns/1/donate");
+    expect(screen.getAllByRole("link", { name: "Quyên góp hiện vật" })[0].getAttribute("href")).toBe("/campaigns/1/pledge");
   });
 
   it("chiến dịch đã kết thúc → không có nút quyên góp, hiện lý do", async () => {
@@ -191,7 +194,7 @@ describe("CampaignDetail (S-C03)", () => {
     render(<CampaignDetail id={1} />);
 
     expect((await screen.findAllByText(/Lý do: Đã đủ kinh phí/)).length).toBeGreaterThan(0);
-    expect(screen.queryByRole("button", { name: "Quyên góp tiền" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Quyên góp tiền" })).toBeNull();
     expect(await screen.findByText("Chưa có người ủng hộ")).toBeTruthy();
   });
 
@@ -208,6 +211,7 @@ describe("CampaignDetail (S-C03)", () => {
     });
     render(<CampaignDetail id={1} />);
     expect(await screen.findByText("Chiến dịch không nhận hiện vật")).toBeTruthy();
-    await waitFor(() => expect(screen.queryByRole("button", { name: "Quyên góp hiện vật" })).toBeNull());
+    await waitFor(() => expect(screen.getAllByRole("link", { name: "Quyên góp tiền" }).length).toBeGreaterThan(0));
+    expect(screen.queryByRole("link", { name: "Quyên góp hiện vật" })).toBeNull();
   });
 });
