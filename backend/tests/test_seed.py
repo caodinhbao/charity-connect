@@ -1,0 +1,67 @@
+"""B02 – Dữ liệu demo: tạo được trên DB trống, số liệu khớp quy tắc, chạy lại không trùng."""
+
+import pytest
+from sqlalchemy import func, select
+
+from app.core.config import get_settings
+from app.modules.auth.models import User, UserRole
+from app.modules.campaigns import service as campaigns
+from app.modules.campaigns.models import Campaign, CampaignStatus
+from app.modules.donations.models import Donation, DonationStatus, InKindPledge, InKindStatus
+from app.modules.profiles.models import BeneficiaryProfile, ProfileStatus
+from app.scripts import seed as seed_mod
+
+
+@pytest.fixture(autouse=True)
+def upload_dir(monkeypatch, tmp_path):
+    monkeypatch.setattr(get_settings(), "upload_dir", str(tmp_path))
+
+
+@pytest.mark.db
+def test_seed_creates_consistent_demo_data(db_session):
+    assert seed_mod.seed(db_session) is True
+
+    admin = db_session.scalar(select(User).where(User.email == seed_mod.ADMIN_EMAIL))
+    assert admin.role == UserRole.ADMIN
+
+    statuses = dict(db_session.execute(
+        select(BeneficiaryProfile.status, func.count()).group_by(BeneficiaryProfile.status)
+    ).all())
+    assert statuses == {
+        ProfileStatus.APPROVED: 6, ProfileStatus.SUBMITTED: 1, ProfileStatus.NEED_MORE_INFO: 1,
+        ProfileStatus.REJECTED: 1, ProfileStatus.DRAFT: 1,
+    }
+
+    # Hồ sơ đã duyệt chưa có chiến dịch đang mở → demo C07 (Minh: chiến dịch đã đóng nên được tạo tiếp)
+    names = {p.full_name for p in campaigns.list_eligible_profiles(db_session)}
+    assert names == {"Phan Thanh Tùng", "Bùi Quang Minh"}
+
+    camps = {c.title: c for c in db_session.scalars(select(Campaign))}
+    assert {c.status for c in camps.values()} == {
+        CampaignStatus.PUBLISHED, CampaignStatus.DRAFT, CampaignStatus.CLOSED}
+    assert camps["Phẫu thuật tim cho bé Minh"].raised_amount == 87_000_000  # vượt mục tiêu
+
+    # BR-C06: "đã nhận" = tổng giao dịch confirmed (pending/failed không tính)
+    for c in camps.values():
+        confirmed = db_session.scalar(
+            select(func.coalesce(func.sum(Donation.amount), 0))
+            .where(Donation.campaign_id == c.id, Donation.status == DonationStatus.CONFIRMED)
+        )
+        assert c.raised_amount == confirmed, c.title
+    assert {d.status for d in db_session.scalars(select(Donation))} == set(DonationStatus)
+
+    # Hiện vật đủ trạng thái; tiến độ món khớp cam kết
+    assert {p.status for p in db_session.scalars(select(InKindPledge))} == set(InKindStatus)
+    hoa = camps["Viện phí chạy thận cho chị Hoa"]
+    milk = next(i for i in hoa.needed_items if i.name == "Sữa dinh dưỡng")
+    assert (milk.pledged_quantity, milk.received_quantity) == (36, 20)
+
+    # Chạy lại → không tạo trùng
+    users = db_session.scalar(select(func.count()).select_from(User))
+    assert seed_mod.seed(db_session) is False
+    assert db_session.scalar(select(func.count()).select_from(User)) == users
+
+
+def test_png_is_valid():
+    data = seed_mod._png(1, 2, 3)
+    assert data.startswith(b"\x89PNG\r\n\x1a\n") and data.endswith(b"IEND\xaeB`\x82")
