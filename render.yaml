@@ -1,0 +1,61 @@
+# Render Blueprint – bản demo CharityConnect (F04).
+# Render → New → Blueprint → chọn repo → Render tạo đủ DB + backend + frontend theo file này.
+# Hướng dẫn đầy đủ: README.md mục "Triển khai demo (Render)".
+#
+# Nếu Render báo tên dịch vụ đã có người dùng (URL thành charity-connect-api-xxxx.onrender.com…),
+# sửa 3 biến có ghi "URL" bên dưới cho đúng URL thật rồi deploy lại.
+
+databases:
+  - name: charity-connect-db
+    plan: free            # free: hết hạn sau 30 ngày – đủ cho buổi demo
+    region: singapore
+    databaseName: charity_connect
+    user: charity
+    postgresMajorVersion: "16"   # có sẵn extension pgvector (migration tự CREATE EXTENSION)
+
+services:
+  - type: web
+    name: charity-connect-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL          # postgres://… → app tự đổi sang driver psycopg
+        fromDatabase:
+          name: charity-connect-db
+          property: connectionString
+      - key: ENVIRONMENT
+        value: production          # bắt buộc 2 khoá bí mật dưới ≥ 32 ký tự
+      - key: JWT_SECRET
+        generateValue: true
+      - key: PAYMENT_WEBHOOK_SECRET
+        generateValue: true
+      - key: CORS_ORIGINS          # URL frontend
+        value: https://charity-connect-web.onrender.com
+      - key: FRONTEND_URL          # URL frontend – sandbox thanh toán quay về đây
+        value: https://charity-connect-web.onrender.com
+      - key: TRUSTED_PROXY_HOPS    # đứng sau proxy của Render → lấy đúng IP người dùng
+        value: "1"
+      - key: RUN_SEED              # tạo dữ liệu demo khi khởi động (chạy lại không trùng)
+        value: "1"
+      - key: CLOUDINARY_URL        # BẮT BUỘC nhập trên dashboard: Render free không có ổ đĩa bền,
+        sync: false                # thiếu biến này file upload mất mỗi lần deploy / dịch vụ ngủ dậy
+      - key: LLM_API_KEY           # Gemini – nhập trên dashboard; để trống = chatbot chế độ cục bộ
+        sync: false
+
+  - type: web
+    name: charity-connect-web
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./frontend/Dockerfile
+    dockerContext: ./frontend
+    healthCheckPath: /
+    envVars:
+      # URL backend – nhúng vào JS LÚC BUILD (Render truyền biến môi trường làm build arg).
+      # Đổi giá trị → phải deploy lại frontend.
+      - key: NEXT_PUBLIC_API_URL
+        value: https://charity-connect-api.onrender.com

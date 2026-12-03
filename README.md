@@ -70,6 +70,30 @@ Tạo dữ liệu mẫu qua đúng các hàm nghiệp vụ (số "đã nhận", 
 
 Chiến dịch mẫu: đang gây quỹ (nổi bật, gần đạt 89%, mới mở), bản nháp, đã kết thúc vượt mục tiêu (109%).
 
+## Triển khai demo (Render)
+
+Cấu hình sẵn trong [`render.yaml`](render.yaml) (Render Blueprint): PostgreSQL 16 (có pgvector) + backend + frontend, gói free, vùng Singapore.
+
+**Chuẩn bị** (tài khoản miễn phí):
+- [Cloudinary](https://cloudinary.com) → Dashboard → copy **API environment variable** (`cloudinary://<key>:<secret>@<cloud_name>`). **Bắt buộc**: Render free không có ổ đĩa bền, thiếu biến này thì file upload mất mỗi lần deploy hoặc khi dịch vụ ngủ dậy.
+- (Tuỳ chọn) [Google AI Studio](https://aistudio.google.com/apikey) → API key cho chatbot Gemini. Bỏ trống thì chatbot chạy chế độ cục bộ.
+
+**Các bước:**
+1. Merge code cần demo vào `main` (Blueprint deploy từ nhánh mặc định).
+2. Render → **New → Blueprint** → kết nối GitHub, chọn repo `charity-connect` → Render đọc `render.yaml`.
+3. Nhập 2 biến được hỏi: `CLOUDINARY_URL`, `LLM_API_KEY` (có thể để trống) → **Apply**.
+4. Chờ build (lần đầu ~10 phút). Backend tự chạy migration, lập chỉ mục chatbot và tạo dữ liệu demo (`RUN_SEED=1`).
+5. Kiểm tra: `https://charity-connect-api.onrender.com/health` → `{"status":"ok"}`; mở `https://charity-connect-web.onrender.com`, đăng nhập `admin.demo@example.com` / `Demo12345`.
+
+**Nếu Render đổi tên miền** (tên dịch vụ đã có người dùng → URL có thêm đuôi ngẫu nhiên): vào dashboard sửa
+`CORS_ORIGINS`, `FRONTEND_URL` (backend) = URL frontend thật, và `NEXT_PUBLIC_API_URL` (frontend) = URL backend thật → **Manual Deploy** lại frontend (URL backend được nhúng vào JS lúc build).
+
+**Lưu ý gói free:**
+- Dịch vụ ngủ sau 15 phút không có truy cập; lần mở đầu tiên chờ ~1 phút. Trước buổi demo nên mở trước trang chủ và `/health`.
+- DB free hết hạn sau 30 ngày (Render gửi email nhắc) – tạo lại Blueprint là có DB mới, dữ liệu demo tự seed lại.
+- Thêm/đổi `LLM_API_KEY` sau khi deploy: lưu biến → backend tự khởi động lại và tự lập chỉ mục lại chatbot theo model mới (mỗi lần khởi động đều làm lại các nguồn có model embedding khác).
+- Production bắt buộc `JWT_SECRET`, `PAYMENT_WEBHOOK_SECRET` ≥ 32 ký tự – Blueprint tự sinh ngẫu nhiên.
+
 ## CI
 
 GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) chạy trên mọi PR và khi push vào `main`:

@@ -1,10 +1,11 @@
 """API quyên góp hiện vật – prefix `/api/v1/in-kind` (UC07)."""
 
 from fastapi import APIRouter, Depends, File, Form, Query, Request, UploadFile, status
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
+from app.core.uploads import file_response
 from app.core.pagination import Page, PageParams
 from app.modules.audit.service import client_ip
 from app.modules.auth.dependencies import get_current_user, require_admin
@@ -24,7 +25,6 @@ router = APIRouter()
 
 _TRANSITION = {409: {"description": "`invalid_status_transition` – sai thứ tự trạng thái"}}
 _NOT_FOUND = {404: {"description": "Không có hoặc không phải cam kết của bạn"}}
-_PROOF_TYPES = {".pdf": "application/pdf", ".png": "image/png", ".jpg": "image/jpeg"}
 
 
 def _out(db: Session, p, user: User) -> PledgeOut:
@@ -164,7 +164,7 @@ def deliver(
 
 @router.get(
     "/{pledge_id}/proof",
-    response_class=FileResponse,
+    response_class=Response,
     summary="Tải minh chứng bàn giao (người cam kết hoặc Admin)",
     responses=_NOT_FOUND,
 )
@@ -173,11 +173,5 @@ def download_proof(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    path, name = service.get_proof(db, pledge_id, user)
-    return FileResponse(
-        path,
-        media_type=_PROOF_TYPES.get(path.suffix, "application/octet-stream"),
-        filename=name,
-        content_disposition_type="attachment",
-        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"},
-    )
+    data, name, content_type = service.get_proof(db, pledge_id, user)
+    return file_response(data, content_type, name)

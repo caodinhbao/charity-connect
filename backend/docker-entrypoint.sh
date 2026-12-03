@@ -15,4 +15,10 @@ if [ "${RUN_RAG_INDEX:-1}" = "1" ]; then
     python -m app.scripts.rag_index || echo "WARNING: rag_index failed, chatbot may lack data"
 fi
 
+# Dữ liệu demo (bản triển khai demo không có shell để chạy tay). Chạy lại không tạo trùng.
+if [ "${RUN_SEED:-0}" = "1" ]; then
+    echo "Seeding demo data..."
+    python -m app.scripts.seed || echo "WARNING: seed failed"
+fi
+
 exec "$@"

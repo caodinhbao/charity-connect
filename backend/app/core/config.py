@@ -23,6 +23,9 @@ class Settings(BaseSettings):
         "postgresql+psycopg://charity:charity_dev@localhost:5432/charity_connect"
     )
 
+    # Số reverse proxy đứng trước backend (Render = 1). 0 = không tin X-Forwarded-For.
+    trusted_proxy_hops: int = 0
+
     jwt_secret: str = "change-me"
     jwt_expire_minutes: int = 60
 
@@ -32,6 +35,10 @@ class Settings(BaseSettings):
     # Thư mục lưu file upload (minh chứng hồ sơ, chứng từ…). KHÔNG phục vụ tĩnh:
     # file chỉ tải về qua API có kiểm tra quyền.
     upload_dir: str = "uploads"
+    # Có giá trị → lưu file lên Cloudinary (kiểu authenticated, không có link công khai).
+    # Dạng: cloudinary://<api_key>:<api_secret>@<cloud_name>. Trống → lưu ổ đĩa UPLOAD_DIR.
+    cloudinary_url: str = ""
+    cloudinary_folder: str = "charity-connect"
     max_upload_mb: int = 5
 
     # Khoá ký HMAC callback thanh toán (NFR-SEC-04). Sandbox và backend dùng chung khoá này.
@@ -52,6 +59,15 @@ class Settings(BaseSettings):
 
     # Hướng dẫn gửi hiện vật (UC07 bước 4) – hiện cho nhà hảo tâm sau khi cam kết
     in_kind_dropoff_address: str = "Điểm tiếp nhận CharityConnect (Admin sẽ liên hệ xác nhận địa chỉ)"
+
+    @field_validator("database_url")
+    @classmethod
+    def _psycopg_driver(cls, v: str) -> str:
+        # Render/Heroku… cho dạng postgres:// hoặc postgresql:// → dùng driver psycopg 3
+        for prefix in ("postgres://", "postgresql://"):
+            if v.startswith(prefix):
+                return "postgresql+psycopg://" + v[len(prefix):]
+        return v
 
     @field_validator("llm_model", "embedding_model", "rag_min_score", mode="before")
     @classmethod

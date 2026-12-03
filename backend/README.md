@@ -295,6 +295,21 @@ python -m app.scripts.rag_index --full   # làm lại tất cả – BẮT BUỘ
 
 Mỗi đoạn lưu tên model embedding; tìm kiếm chỉ so với đoạn cùng model, nên đổi model mà chưa lập chỉ mục lại thì chatbot trả `no_info`.
 
+## Lưu file upload
+
+`app/core/uploads.py`: kiểm tra loại file theo nội dung (JPG/PNG/PDF), giới hạn `MAX_UPLOAD_MB`, tên lưu ngẫu nhiên, **không có link công khai** – file luôn trả qua API có kiểm tra quyền (`read_file` + `file_response`).
+
+| `CLOUDINARY_URL` | Nơi lưu |
+|------------------|---------|
+| trống (dev, test, Docker có volume `uploads`) | Ổ đĩa `UPLOAD_DIR` |
+| `cloudinary://<key>:<secret>@<cloud>` (Render free) | Cloudinary, kiểu `authenticated` + `raw`, thư mục `CLOUDINARY_FOLDER`; backend tải về bằng link ký rồi trả cho người dùng |
+
+Tên lưu của file trên Cloudinary có tiền tố `cld:` → đổi nơi lưu thì file cũ vẫn đọc được. Cloudinary lỗi → `503 storage_unavailable`.
+
+## Chạy sau reverse proxy
+
+`TRUSTED_PROXY_HOPS` = số proxy đứng trước backend (Render: `1`). Mặc định `0`: bỏ qua `X-Forwarded-For` (người dùng tự gửi được → giả IP để vượt giới hạn lượt hỏi chatbot, ghi IP giả vào audit log).
+
 ## Chạy trên máy
 
 Yêu cầu: Python 3.11, Docker Desktop (đang chạy).

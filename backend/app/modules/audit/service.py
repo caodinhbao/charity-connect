@@ -29,6 +29,7 @@ from fastapi.encoders import jsonable_encoder
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.modules.audit.models import AuditLog
 
 # Không bao giờ ghi các trường này vào log, kể cả khi lỡ truyền vào
@@ -84,10 +85,18 @@ def record_audit(
 
 
 def client_ip(request: Request) -> str | None:
-    """IP người gọi. Ưu tiên X-Forwarded-For khi chạy sau reverse proxy (bản demo)."""
+    """IP người gọi (ghi audit log, giới hạn số lượt hỏi chatbot).
+
+    `X-Forwarded-For` do người dùng tự gửi được → chỉ tin khi chạy sau reverse proxy đã khai báo
+    (`TRUSTED_PROXY_HOPS` = số proxy phía trước, vd. Render = 1). Mỗi proxy THÊM IP nó thấy vào
+    cuối header, nên lấy phần tử thứ N tính từ bên phải; phần bên trái có thể bị giả.
+    """
+    hops = get_settings().trusted_proxy_hops
     forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[0].strip()[:45]
+    if hops > 0 and forwarded:
+        chain = [ip.strip() for ip in forwarded.split(",") if ip.strip()]
+        if chain:
+            return chain[-min(hops, len(chain))][:45]
     return request.client.host if request.client else None
 
 
