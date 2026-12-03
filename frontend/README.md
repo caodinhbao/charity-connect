@@ -37,11 +37,11 @@ src/
 │   ├── account/            # Tài khoản của tôi; donations/ = lịch sử quyên góp (S-D03)
 │   ├── campaigns/          # Danh sách (?q=&category=…), chi tiết /[id], /[id]/donate, /[id]/pledge
 │   ├── donations/[id]/result   # Kết quả thanh toán (sandbox chuyển về đây)
-│   ├── admin/              # Khu Admin – layout.tsx chặn người không phải Admin; donations/, in-kind/ (S-D05, S-D07)
+│   ├── admin/              # Khu Admin – layout.tsx chặn người không phải Admin; campaigns/ (S-C04–06), donations/, in-kind/ (S-D05, S-D07)
 │   └── ui/                 # Trang tra cứu UI kit (chỉ dev)
 ├── components/
 │   ├── auth/               # LoginForm, RegisterForm, RequireAuth (route guard)
-│   ├── admin/              # AdminDonations, AdminInKind
+│   ├── admin/              # AdminDonations, AdminInKind; campaigns/ = danh sách, tạo, sửa/công khai/đóng
 │   ├── campaigns/          # CampaignCard, CampaignBrowser, CampaignDetail, NeededItems, DonorList
 │   ├── donations/          # DonateForm, PledgeForm, DonationResult, DonationHistory
 │   ├── layout/             # Header (menu mobile), UserMenu, Footer, Container, nav.ts
@@ -55,6 +55,7 @@ src/
     ├── auth/AuthProvider.tsx  # useAuth(): user, status, login, register, logout
     ├── auth/redirect.ts    # safeNext (chống open redirect), loginUrl
     ├── auth/token.ts       # Lưu access token (localStorage, có hạn)
+    ├── campaignForm.ts     # Form chiến dịch: kiểm tra (khớp backend), chỉ gửi trường đã đổi
     ├── format.ts           # formatVND, formatDate, formatDateTime, formatPercent
     └── cn.ts               # Ghép className
 ```
