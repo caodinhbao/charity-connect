@@ -37,6 +37,7 @@ src/
 │   ├── account/            # Tài khoản của tôi; donations/ = lịch sử quyên góp (S-D03)
 │   ├── campaigns/          # Danh sách (?q=&category=…), chi tiết /[id], /[id]/donate, /[id]/pledge
 │   ├── donations/[id]/result   # Kết quả thanh toán (sandbox chuyển về đây)
+│   ├── chat/, faq/         # Trợ lý hỏi đáp (E04), câu hỏi thường gặp
 │   ├── admin/              # Khu Admin – layout.tsx chặn người không phải Admin; campaigns/ (S-C04–06), donations/, in-kind/ (S-D05, S-D07)
 │   └── ui/                 # Trang tra cứu UI kit (chỉ dev)
 ├── components/
@@ -44,6 +45,7 @@ src/
 │   ├── admin/              # AdminDonations, AdminInKind; campaigns/ = danh sách, tạo, sửa/công khai/đóng
 │   ├── campaigns/          # CampaignCard, CampaignBrowser, CampaignDetail, NeededItems, DonorList
 │   ├── donations/          # DonateForm, PledgeForm, DonationResult, DonationHistory
+│   ├── chat/               # ChatPanel (dùng chung), ChatWidget (nút chat nổi)
 │   ├── layout/             # Header (menu mobile), UserMenu, Footer, Container, nav.ts
 │   └── ui/                 # UI kit dùng chung – import từ "@/components/ui"
 └── lib/
@@ -111,6 +113,13 @@ export default function MyProfilesPage() {
 - **Hiện vật**: `/campaigns/[id]/pledge` (`?item=<id>` chọn sẵn món) → hiện hướng dẫn gửi hàng.
 - **Lịch sử**: `/account/donations` (tab Tiền / Hiện vật – `?tab=in-kind`): tiếp tục thanh toán giao dịch còn chờ, huỷ cam kết còn chờ, tải minh chứng bàn giao.
 - **Admin**: `/admin/donations` (lọc, xem chi tiết), `/admin/in-kind` (tiếp nhận, bàn giao kèm minh chứng, huỷ cam kết quá hạn).
+
+## Chatbot (E04)
+
+- Nút 💬 nổi ở mọi trang (trừ `/chat`, `/admin`) và trang `/chat` đầy đủ – cùng `ChatPanel` + hook `useChat` (`lib/chat/useChat.ts`).
+- Lịch sử chỉ lưu trong `sessionStorage` của tab (đóng tab là mất); server không lưu (BR-R04).
+- Trạng thái: câu hỏi gợi ý, "Đang trả lời…", lỗi + "Thử lại" (gửi lại đúng câu hỏi), từ chối câu hỏi riêng tư, nguồn tham khảo có link (`/faq#…`, `/campaigns/<id>`).
+- Câu hỏi ≤ 500 ký tự; Enter gửi, Shift+Enter xuống dòng.
 
 ## UI kit
 

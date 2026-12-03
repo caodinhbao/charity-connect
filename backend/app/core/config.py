@@ -2,7 +2,7 @@
 
 from functools import lru_cache
 
-from pydantic import model_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 INSECURE_JWT_SECRETS = {"", "change-me", "secret", "changeme"}
@@ -39,8 +39,27 @@ class Settings(BaseSettings):
     # Trang FE nhận người dùng sau khi thanh toán sandbox: <frontend_url>/donations/<id>/result
     frontend_url: str = "http://localhost:3000"
 
+    # --- Chatbot RAG (E01–E03) – Google Gemini ---
+    # Không có LLM_API_KEY: vẫn chạy được (embedding cục bộ + câu trả lời trích nguyên văn nguồn)
+    llm_api_key: str = ""
+    llm_model: str = "gemini-2.5-flash"
+    embedding_model: str = "gemini-embedding-001"
+    llm_timeout_seconds: int = 30
+    # Ngưỡng điểm tương đồng (cosine) – dưới ngưỡng coi như không có nguồn (FR-CHAT-04).
+    # Để trống → dùng mặc định theo loại embedding.
+    rag_min_score: float | None = None
+    chat_rate_limit_per_minute: int = 10
+
     # Hướng dẫn gửi hiện vật (UC07 bước 4) – hiện cho nhà hảo tâm sau khi cam kết
     in_kind_dropoff_address: str = "Điểm tiếp nhận CharityConnect (Admin sẽ liên hệ xác nhận địa chỉ)"
+
+    @field_validator("llm_model", "embedding_model", "rag_min_score", mode="before")
+    @classmethod
+    def _blank_is_default(cls, v, info):
+        # Biến môi trường để trống (vd. "LLM_MODEL=") → dùng giá trị mặc định
+        if isinstance(v, str) and not v.strip():
+            return cls.model_fields[info.field_name].default
+        return v
 
     @model_validator(mode="after")
     def _require_real_secret_in_production(self) -> "Settings":

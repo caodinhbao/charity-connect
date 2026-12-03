@@ -50,13 +50,16 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Lối vào chatbot (S-C01) – E04 thay bằng nút mở khung chat */}
+      {/* Lối vào chatbot (S-C01) */}
       <section aria-labelledby="chat" className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-6 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 id="chat" className="font-semibold">Có câu hỏi về chiến dịch?</h2>
-          <p className="text-sm text-muted">Trợ lý hỏi đáp sẽ trả lời dựa trên thông tin công khai của nền tảng.</p>
+          <p className="text-sm text-muted">Trợ lý hỏi đáp trả lời dựa trên thông tin công khai của nền tảng, kèm nguồn.</p>
         </div>
-        <span className="text-sm font-medium text-muted">Sắp ra mắt</span>
+        <div className="flex gap-2">
+          <ButtonLink href="/faq" variant="outline">Câu hỏi thường gặp</ButtonLink>
+          <ButtonLink href="/chat">Hỏi trợ lý</ButtonLink>
+        </div>
       </section>
     </Container>
   );
