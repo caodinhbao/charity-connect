@@ -126,3 +126,59 @@ export function campaignQueryString(q: Partial<ReturnType<typeof parseCampaignQu
   if (q.page && q.page > 1) params.set("page", String(q.page));
   return params.toString();
 }
+
+// --- Admin (C07) -------------------------------------------------------------------
+
+/** Admin nhận thêm các trường quản trị (GET khi đăng nhập Admin) */
+export interface CampaignAdmin extends Campaign {
+  profile_id: number;
+  /** Trạng thái lưu trong DB (status ở trên đã tính hết hạn → closed) */
+  stored_status: CampaignStatus;
+  created_by: number;
+  created_at: string;
+  updated_at: string;
+}
+
+/** Hồ sơ đã duyệt chưa có chiến dịch đang mở (UC05 bước 2) */
+export interface EligibleProfile {
+  id: number;
+  full_name: string | null;
+  support_needs: string | null;
+}
+
+export interface NeededItemInput {
+  name: string;
+  unit: string;
+  quantity: number;
+}
+
+export interface CampaignInput {
+  title: string;
+  description: string;
+  goal_amount: number;
+  category: string | null;
+  region: string | null;
+  start_date: string;
+  end_date: string;
+  needed_items: NeededItemInput[];
+}
+
+export const MAX_GOAL = 100_000_000_000;
+
+export const adminCampaignsApi = {
+  list: (query: CampaignQuery, signal?: AbortSignal) =>
+    api.get<Page<CampaignAdmin>>("/api/v1/campaigns", { query: { ...query }, signal }),
+  get: (id: number, signal?: AbortSignal) => api.get<CampaignAdmin>(`/api/v1/campaigns/${id}`, { signal }),
+  eligibleProfiles: (signal?: AbortSignal) =>
+    api.get<EligibleProfile[]>("/api/v1/campaigns/eligible-profiles", { signal }),
+  create: (data: CampaignInput & { profile_id: number }) => api.post<CampaignAdmin>("/api/v1/campaigns", data),
+  update: (id: number, data: Partial<CampaignInput> & { is_featured?: boolean }) =>
+    api.patch<CampaignAdmin>(`/api/v1/campaigns/${id}`, data),
+  publish: (id: number) => api.post<CampaignAdmin>(`/api/v1/campaigns/${id}/publish`),
+  close: (id: number, reason: string) => api.post<CampaignAdmin>(`/api/v1/campaigns/${id}/close`, { reason }),
+  setCover: (id: number, file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return api.put<CampaignAdmin>(`/api/v1/campaigns/${id}/cover`, form);
+  },
+};
