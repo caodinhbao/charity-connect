@@ -123,6 +123,11 @@ def _audit(db, actor: User, p: InKindPledge, action: str, ip, before: dict, afte
     )
 
 
+# Quy ước khi chuyển trạng thái: đọc mọi giá trị cần (vd. admin.id – có thể kích hoạt truy vấn
+# và autoflush) TRƯỚC, gán trạng thái SAU CÙNG. Nếu trạng thái cuối (delivered/cancelled) bị ghi
+# xuống DB trước, các cột còn lại sẽ bị trigger chặn ("đã delivered: không được sửa").
+
+
 def _now() -> datetime:
     return datetime.now(timezone.utc)
 
@@ -190,8 +195,9 @@ def cancel_overdue(
 
 def _cancel(db, actor: User, p: InKindPledge, reason, ip, action: str) -> InKindPledge:
     _require_status(p, InKindStatus.PLEDGED, InKindStatus.CANCELLED)
+    actor_id = actor.id  # đọc trước khi sửa p (xem quy ước ở _now)
+    p.cancelled_at, p.cancelled_by, p.cancel_reason = _now(), actor_id, reason
     p.status = InKindStatus.CANCELLED
-    p.cancelled_at, p.cancelled_by, p.cancel_reason = _now(), actor.id, reason
     campaigns.adjust_item_progress(db, p.item_id, pledged=-p.quantity)
     _audit(db, actor, p, action, ip, before={"status": "pledged"},
            after={"status": "cancelled", "reason": reason})
@@ -207,9 +213,10 @@ def receive(db: Session, admin: User, pledge_id: int, data: ReceiveIn, ip: str |
     """UC07 bước 5–6. Lưu cả số cam kết và số thực nhận (BR-D09)."""
     p = _lock(db, pledge_id)
     _require_status(p, InKindStatus.PLEDGED, InKindStatus.RECEIVED)
-    p.status = InKindStatus.RECEIVED
+    admin_id = admin.id
     p.received_quantity, p.received_note = data.received_quantity, data.note
-    p.received_at, p.received_by = _now(), admin.id
+    p.received_at, p.received_by = _now(), admin_id
+    p.status = InKindStatus.RECEIVED
     campaigns.adjust_item_progress(db, p.item_id, received=data.received_quantity)
     _audit(db, admin, p, "in_kind.receive", ip,
            before={"status": "pledged", "quantity": p.quantity},
@@ -232,10 +239,11 @@ def deliver(
 
     stored = save_file(UPLOAD_SUBDIR, upload)
     try:
-        p.status = InKindStatus.DELIVERED
+        admin_id = admin.id
         p.delivery_proof, p.delivery_proof_name = stored, upload.original_name
         p.delivery_note = (note or "").strip()[:500] or None
-        p.delivered_at, p.delivered_by = _now(), admin.id
+        p.delivered_at, p.delivered_by = _now(), admin_id
+        p.status = InKindStatus.DELIVERED
         _audit(db, admin, p, "in_kind.deliver", ip, before={"status": "received"},
                after={"status": "delivered", "proof_size_bytes": upload.size})
         db.commit()

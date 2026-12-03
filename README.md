@@ -54,6 +54,22 @@ Kiểm tra: web http://localhost:3000 · http://localhost:8000/health → `{"sta
 
 > Đổi nhánh rồi `--build` lại: nếu DB đã chạy migration của nhánh khác mới hơn, backend báo `Can't locate revision` và khởi động lại liên tục. Chuyển về nhánh có migration đó (hoặc `docker compose down -v` để xoá DB dev và tạo lại).
 
+### Dữ liệu demo
+
+```bash
+docker compose exec backend python -m app.scripts.seed
+```
+
+Tạo dữ liệu mẫu qua đúng các hàm nghiệp vụ (số "đã nhận", trạng thái, audit log khớp quy tắc); chạy lại không tạo trùng. Mật khẩu mọi tài khoản: `Demo12345` (dữ liệu giả).
+
+| Vai trò | Tài khoản | Dùng để demo |
+|---------|-----------|--------------|
+| Admin | `admin.demo@example.com` | Duyệt hồ sơ `nam.do@` đang chờ; tạo chiến dịch từ hồ sơ Tùng/Minh; tiếp nhận/bàn giao hiện vật |
+| Nhà hảo tâm | `an.nguyen@`, `binh.tran@`, `cuong.le@example.com` | Quyên góp, lịch sử (có giao dịch thành công, ẩn danh, đang xử lý, thất bại; hiện vật đủ trạng thái) |
+| Người cần hỗ trợ | `hoa.pham@` … `tung.phan@` (đã duyệt), `nam.do@` (chờ duyệt), `yen.ngo@` (cần bổ sung), `khoa.trinh@` (bị từ chối), `mai.anh@` (nháp) | Hồ sơ ở mọi trạng thái |
+
+Chiến dịch mẫu: đang gây quỹ (nổi bật, gần đạt 89%, mới mở), bản nháp, đã kết thúc vượt mục tiêu (109%).
+
 ## CI
 
 GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) chạy trên mọi PR và khi push vào `main`:

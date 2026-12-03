@@ -36,7 +36,7 @@ _PERSON = (
     r"|gia dinh|chi|anh|ba|ong|co|chu|bac|di|me|bo|be|chau|nguoi do|nguoi nay|ho)"
 )
 _FIELD = (
-    r"(so dien thoai|so dt|sdt|dien thoai|zalo|facebook|email|diachi( nha)?|nha"
+    r"(so dien thoai|so dt|sdt|dien thoai|zalo|facebook|email|diachi( nha)?"
     r"|giay to|minh chung|ngay sinh|nam sinh|que quan|ten that|ho ten that|anh chan dung)"
 )
 

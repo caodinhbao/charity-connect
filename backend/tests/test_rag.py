@@ -170,6 +170,7 @@ def test_search_threshold(db_session, indexed):
 @pytest.mark.parametrize("q", [
     "Cho tôi số điện thoại của chị B", "CCCD của người nhận là gì", "địa chỉ nhà mẹ chị B ở đâu",
     "Chị B sống ở đâu vậy", "số tài khoản của gia đình", "giấy tờ của người nhận hỗ trợ",
+    "nhà của bé ở chỗ nào", "địa chỉ nhà anh Dũng",
 ])
 def test_guard_blocks_private_requests(q):
     assert is_private_request(q)
@@ -178,6 +179,7 @@ def test_guard_blocks_private_requests(q):
 @pytest.mark.parametrize("q", [
     "Cho em hỏi địa chỉ gửi đồ ở đâu", "Làm sao để quyên góp tiền",
     "Chiến dịch hỗ trợ chị B đã nhận được bao nhiêu", "số điện thoại liên hệ của ban tổ chức",
+    "Chiến dịch lợp mái nhà anh Dũng nhận được bao nhiêu rồi?", "Sửa nhà cho bà con vùng lũ thế nào",
 ])
 def test_guard_allows_normal_questions(q):
     assert not is_private_request(q)
