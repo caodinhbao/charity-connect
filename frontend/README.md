@@ -34,19 +34,23 @@ CI chạy đủ lint → typecheck → test → build cho mỗi PR.
 src/
 ├── app/                    # Trang (App Router): layout.tsx, page.tsx, not-found, error
 │   ├── (auth)/login, register   # Đăng nhập / đăng ký
-│   ├── account/            # Tài khoản của tôi (cần đăng nhập)
-│   ├── campaigns/          # Danh sách (?q=&category=…) + chi tiết /campaigns/[id]
-│   ├── admin/              # Khu Admin – layout.tsx chặn người không phải Admin
+│   ├── account/            # Tài khoản của tôi; donations/ = lịch sử quyên góp (S-D03)
+│   ├── campaigns/          # Danh sách (?q=&category=…), chi tiết /[id], /[id]/donate, /[id]/pledge
+│   ├── donations/[id]/result   # Kết quả thanh toán (sandbox chuyển về đây)
+│   ├── admin/              # Khu Admin – layout.tsx chặn người không phải Admin; donations/, in-kind/ (S-D05, S-D07)
 │   └── ui/                 # Trang tra cứu UI kit (chỉ dev)
 ├── components/
 │   ├── auth/               # LoginForm, RegisterForm, RequireAuth (route guard)
+│   ├── admin/              # AdminDonations, AdminInKind
 │   ├── campaigns/          # CampaignCard, CampaignBrowser, CampaignDetail, NeededItems, DonorList
+│   ├── donations/          # DonateForm, PledgeForm, DonationResult, DonationHistory
 │   ├── layout/             # Header (menu mobile), UserMenu, Footer, Container, nav.ts
 │   └── ui/                 # UI kit dùng chung – import từ "@/components/ui"
 └── lib/
     ├── api/client.ts       # API client: api.get/post/patch/put/delete, ApiError
     ├── api/types.ts        # Kiểu dùng chung: Page<T>, User, lỗi API…
     ├── api/campaigns.ts    # Kiểu + hàm gọi API chiến dịch, người ủng hộ
+    ├── api/donations.ts    # Quyên góp tiền + hiện vật: kiểu, API, idempotency key, kiểm tra số tiền
     ├── useFetch.ts         # useFetch(key, fetcher): data/error/loading/reload, tự huỷ yêu cầu cũ
     ├── auth/AuthProvider.tsx  # useAuth(): user, status, login, register, logout
     ├── auth/redirect.ts    # safeNext (chống open redirect), loginUrl
@@ -98,6 +102,14 @@ export default function MyProfilesPage() {
 - Mất mạng khi kiểm tra đăng nhập → báo lỗi + nút "Thử lại", **không** xoá token.
 - Thêm link vào menu người dùng (Tài khoản của tôi, Quản trị…): sửa `accountLinks` trong `components/layout/UserMenu.tsx`.
 - Guard chỉ là lớp giao diện: quyền thật do backend kiểm tra ở mọi API (NFR-SEC-02). Không đặt dữ liệu riêng tư trong server component của trang Admin – lấy qua API kèm token.
+
+## Luồng quyên góp (D03)
+
+- **Tiền**: `/campaigns/[id]/donate` → `POST /donations` → chuyển sang trang sandbox (`payment_url`) → sandbox tự quay về `/donations/[id]/result` → trang này hỏi lại trạng thái 2 giây/lần (tối đa ~1 phút) và hiện *Đang xử lý / Thành công / Thất bại*.
+- **Chống tạo trùng**: mỗi nội dung quyên góp có một `idempotency_key`; bấm lại hay thử lại sau lỗi mạng gửi **cùng** key (backend trả giao dịch cũ). Đổi số tiền/lời nhắn → key mới.
+- **Hiện vật**: `/campaigns/[id]/pledge` (`?item=<id>` chọn sẵn món) → hiện hướng dẫn gửi hàng.
+- **Lịch sử**: `/account/donations` (tab Tiền / Hiện vật – `?tab=in-kind`): tiếp tục thanh toán giao dịch còn chờ, huỷ cam kết còn chờ, tải minh chứng bàn giao.
+- **Admin**: `/admin/donations` (lọc, xem chi tiết), `/admin/in-kind` (tiếp nhận, bàn giao kèm minh chứng, huỷ cam kết quá hạn).
 
 ## UI kit
 
