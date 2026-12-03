@@ -40,6 +40,7 @@ from app.modules.donations.in_kind_router import router as in_kind_router  # noq
 from app.modules.donations.router import router as donations_router  # noqa: E402
 from app.modules.donations.sandbox import router as sandbox_router  # noqa: E402
 from app.modules.profiles.router import router as profiles_router  # noqa: E402
+from app.modules.rag.router import router as rag_router  # noqa: E402
 from app.modules.verification.router import router as verification_router  # noqa: E402
 
 app.include_router(auth_router, prefix="/api/v1/auth", tags=["auth"])
@@ -48,4 +49,5 @@ app.include_router(verification_router, prefix="/api/v1/verification", tags=["ve
 app.include_router(campaigns_router, prefix="/api/v1/campaigns", tags=["campaigns"])
 app.include_router(donations_router, prefix="/api/v1/donations", tags=["donations"])
 app.include_router(in_kind_router, prefix="/api/v1/in-kind", tags=["in-kind"])
+app.include_router(rag_router, prefix="/api/v1/rag", tags=["rag"])
 app.include_router(sandbox_router, prefix="/api/v1/sandbox", tags=["sandbox"])

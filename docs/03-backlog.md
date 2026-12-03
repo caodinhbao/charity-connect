@@ -52,10 +52,10 @@ Loại: **BE** = Backend, **FE** = Frontend, **TK** = Thiết kế/tài liệu.
 ## E. AI RAG (Tuần 10–11)
 | | Mã | Đầu việc | Loại | Người | Kết quả cần đạt |
 |--|----|----------|------|-------|-----------------|
-| [ ] | E01 | Ingestion + embedding cho dữ liệu công khai | BE | TV1 | Lưu pgvector + metadata nguồn |
-| [ ] | E02 | API semantic search + lọc quyền | BE | TV1 | Truy xuất đúng dữ liệu được phép |
-| [ ] | E03 | API chatbot tích hợp LLM + trích dẫn | BE | TV2 | Không có nguồn thì trả lời phù hợp |
-| [ ] | E04 | UI chatbot, lịch sử tạm, nguồn tham khảo | FE | TV2 | Có loading, báo lỗi, liên kết nguồn |
+| [x] | E01 | Ingestion + embedding cho dữ liệu công khai | BE | TV1 | Lưu pgvector + metadata nguồn |
+| [x] | E02 | API semantic search + lọc quyền | BE | TV1 | Truy xuất đúng dữ liệu được phép |
+| [x] | E03 | API chatbot tích hợp LLM + trích dẫn | BE | TV2 | Không có nguồn thì trả lời phù hợp |
+| [x] | E04 | UI chatbot, lịch sử tạm, nguồn tham khảo | FE | TV2 | Có loading, báo lỗi, liên kết nguồn |
 | [ ] | E05 | Soạn dữ liệu FAQ / quy trình hỗ trợ | TK | TV2 | Bộ tài liệu công khai cho RAG |
 | [ ] | E06 | Bộ kiểm thử AI (10–20 câu) | TK | Cả hai | Đạt ≥ 8/10 câu rõ ràng |
 

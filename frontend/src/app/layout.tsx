@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 
+import { ChatWidget } from "@/components/chat/ChatWidget";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { ToastProvider } from "@/components/ui/Toast";
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               {children}
             </main>
             <Footer />
+            <ChatWidget />
           </AuthProvider>
         </ToastProvider>
       </body>

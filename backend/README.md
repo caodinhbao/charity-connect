@@ -258,6 +258,43 @@ Prefix `/api/v1/in-kind`. Trạng thái: `pledged → received → delivered`, `
 - Audit: `in_kind.pledge`, `in_kind.cancel`, `in_kind.admin_cancel`, `in_kind.receive`, `in_kind.deliver`.
 - Hướng dẫn gửi hàng lấy địa chỉ từ `IN_KIND_DROPOFF_ADDRESS`.
 
+## Chatbot RAG (E01–E03)
+
+Prefix `/api/v1/rag`. Dữ liệu **chỉ gồm thông tin công khai**: FAQ/quy trình (`app/modules/rag/data/faq.md`) và chiến dịch đã công khai. Không bao giờ có hồ sơ hoàn cảnh, giao dịch, người dùng.
+
+| Endpoint | Ai | Việc |
+|----------|----|------|
+| `POST /chat` | Mọi người | `{question (≤ 500 ký tự), history: [{role, content}]}` → `{status: answered / no_info / refused, answer, sources: [{title, url, source_type}]}` |
+| `GET /search?q=&k=` | Mọi người | Tìm kiếm ngữ nghĩa (E02): nguồn + đoạn trích + điểm |
+| `GET /faq` | Mọi người | Danh sách FAQ (trang `/faq` của FE; nguồn chatbot link tới `/faq#<mã>`) |
+| `POST /reindex?full=` | Admin | Lập chỉ mục lại (sau khi sửa FAQ, công khai/sửa chiến dịch) |
+
+Luồng `POST /chat`:
+1. Hỏi thông tin riêng tư của người nhận (CCCD, SĐT, địa chỉ, giấy tờ, tài khoản…) → `refused`, không tìm, không gọi LLM (`guard.py`).
+2. Tìm nguồn (pgvector, cosine). Không nguồn nào đạt ngưỡng → `no_info`, **không gọi LLM**.
+3. Gemini trả lời CHỈ từ nguồn, kèm số trích dẫn `[1]`; số liệu chiến dịch (đã nhận, còn bao nhiêu ngày) lấy **trực tiếp từ DB** lúc trả lời, không lấy từ chỉ mục.
+4. Giới hạn 10 câu/phút mỗi người/IP (`429 rate_limited`); LLM lỗi/quá thời gian → `503 llm_unavailable` (FE cho thử lại).
+5. Server **không lưu** câu hỏi/câu trả lời; lịch sử do trình duyệt gửi kèm (≤ 6 lượt gần nhất được dùng).
+
+**Cấu hình** (`.env`):
+
+| Biến | Mặc định | Ghi chú |
+|------|----------|---------|
+| `LLM_API_KEY` | trống | Key Google AI Studio. **Trống = chế độ cục bộ**: embedding băm từ ngữ (chỉ khớp theo từ) + câu trả lời trích nguyên văn nguồn – đủ chạy dev/test/CI |
+| `LLM_MODEL` | `gemini-2.5-flash` | Model sinh câu trả lời |
+| `EMBEDDING_MODEL` | `gemini-embedding-001` | Vector 768 chiều |
+| `RAG_MIN_SCORE` | trống | Ngưỡng cosine; trống = 0.6 (Gemini) / 0.2 (cục bộ) |
+| `CHAT_RATE_LIMIT_PER_MINUTE` | `10` | |
+
+**Lập chỉ mục** (E01): backend Docker tự chạy khi khởi động (tắt bằng `RUN_RAG_INDEX=0`). Chạy tay:
+
+```bash
+python -m app.scripts.rag_index          # chỉ nguồn mới/đổi
+python -m app.scripts.rag_index --full   # làm lại tất cả – BẮT BUỘC sau khi thêm/đổi LLM_API_KEY hoặc EMBEDDING_MODEL
+```
+
+Mỗi đoạn lưu tên model embedding; tìm kiếm chỉ so với đoạn cùng model, nên đổi model mà chưa lập chỉ mục lại thì chatbot trả `no_info`.
+
 ## Chạy trên máy
 
 Yêu cầu: Python 3.11, Docker Desktop (đang chạy).
@@ -317,6 +354,8 @@ Bảng hiện có:
 | `campaign_needed_items` | Hiện vật chiến dịch cần: tên, đơn vị, số lượng, `pledged_quantity`, `received_quantity` |
 | `donations` | Quyên góp tiền: `pending → confirmed / failed`; UNIQUE `(donor_id, idempotency_key)`; trigger chặn sửa/xoá khi đã chốt |
 | `payment_callbacks` | Nhật ký callback thanh toán: chữ ký hợp lệ?, kết quả `applied / duplicate / rejected` |
+| `rag_documents` | Nguồn công khai cho chatbot (FAQ, chiến dịch): tiêu đề, link, băm nội dung, model embedding |
+| `rag_chunks` | Đoạn văn + vector 768 chiều (pgvector, chỉ mục HNSW cosine) |
 | `in_kind_pledges` | Cam kết hiện vật: số cam kết + số thực nhận, cách gửi, ngày dự kiến, minh chứng bàn giao; trigger chặn chuyển sai thứ tự |
 
 Extension `vector` (pgvector) được bật sẵn cho module RAG.

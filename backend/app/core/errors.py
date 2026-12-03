@@ -64,6 +64,16 @@ class ConflictError(AppError):
     status_code, code, message = 409, "conflict", "Dữ liệu xung đột với trạng thái hiện tại"
 
 
+class TooManyRequestsError(AppError):
+    status_code, code, message = 429, "too_many_requests", "Bạn thao tác quá nhanh, vui lòng thử lại sau"
+
+
+class ServiceUnavailableError(AppError):
+    """Dịch vụ bên ngoài (LLM…) lỗi hoặc quá thời gian – FE hiện nút thử lại."""
+
+    status_code, code, message = 503, "service_unavailable", "Dịch vụ tạm thời gián đoạn, vui lòng thử lại"
+
+
 _HTTP_CODES = {
     400: "bad_request",
     401: "unauthorized",

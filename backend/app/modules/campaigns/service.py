@@ -10,6 +10,10 @@ Module khác dùng (donations – D01, D02):
     get_needed_item(db, campaign, item_id)       # 400 item_not_in_campaign
     adjust_item_progress(db, item_id, pledged=…, received=…)   # tiến độ hiện vật
     get_item_labels(db, item_ids)                # {id: (tên, đơn vị)}
+
+Module rag (E01–E03) dùng – CHỈ dữ liệu công khai:
+    public_index_documents(db)   # văn bản ổn định để lập chỉ mục
+    live_facts(db, ids)          # số liệu hiện tại (đã nhận, trạng thái…) lúc trả lời
 """
 
 from datetime import datetime, timezone
@@ -521,3 +525,64 @@ def get_item_labels(db: Session, item_ids: set[int]) -> dict[int, tuple[str, str
         )
     )
     return {i: (name, unit) for i, name, unit in rows}
+
+
+# --- Cho module rag (chatbot) – chỉ dữ liệu công khai (BR-R01, BR-C05) ----------------
+
+
+def _vnd(n: int) -> str:
+    return f"{n:,}".replace(",", ".") + " đồng"
+
+
+def public_index_documents(db: Session) -> list[dict]:
+    """Chiến dịch đã công khai (published/closed): phần nội dung ít thay đổi để lập chỉ mục.
+    Số tiền đã nhận thay đổi liên tục → không đưa vào đây, lấy trực tiếp qua `live_facts`."""
+    rows = db.scalars(
+        select(Campaign).where(Campaign.status != CampaignStatus.DRAFT).order_by(Campaign.id)
+    )
+    docs = []
+    for c in rows:
+        lines = [f"Chiến dịch: {c.title}"]
+        if c.category:
+            lines.append(f"Danh mục: {c.category}")
+        if c.region:
+            lines.append(f"Khu vực: {c.region}")
+        lines.append(f"Mục tiêu gây quỹ: {_vnd(c.goal_amount)}")
+        lines.append(f"Thời gian: từ {c.start_date:%d/%m/%Y} đến {c.end_date:%d/%m/%Y}")
+        if c.needed_items:
+            items = "; ".join(f"{i.name} ({i.quantity} {i.unit})" for i in c.needed_items)
+            lines.append(f"Hiện vật cần: {items}")
+        lines.append("")
+        lines.append(c.description)
+        docs.append({"id": c.id, "title": c.title, "text": "\n".join(lines)})
+    return docs
+
+
+def live_facts(db: Session, campaign_ids: set[int]) -> dict[int, str]:
+    """Số liệu hiện tại của chiến dịch công khai; nháp/không tồn tại → không có trong kết quả
+    (rag dùng để lọc lại nguồn – chiến dịch vừa bị ẩn sẽ không được trích)."""
+    if not campaign_ids:
+        return {}
+    rows = db.scalars(
+        select(Campaign).where(Campaign.id.in_(campaign_ids), Campaign.status != CampaignStatus.DRAFT)
+    )
+    out = {}
+    for c in rows:
+        o = to_out(c)
+        status = "đang nhận quyên góp" if o.is_accepting_donations else (
+            "đã kết thúc" if o.status == CampaignStatus.CLOSED else "chưa bắt đầu"
+        )
+        parts = [
+            f"Trạng thái: {status}",
+            f"Đã nhận (giao dịch đã xác nhận): {_vnd(o.raised_amount)} / mục tiêu {_vnd(o.goal_amount)}"
+            f" ({o.progress_percent:g}%)",
+        ]
+        if o.days_left is not None:
+            parts.append(f"Còn {o.days_left} ngày")
+        for i in o.needed_items:
+            parts.append(
+                f"Hiện vật {i.name}: cần {i.quantity} {i.unit}, đã cam kết {i.pledged_quantity},"
+                f" đã nhận {i.received_quantity}, còn thiếu {i.remaining_quantity}"
+            )
+        out[c.id] = "; ".join(parts)
+    return out

@@ -8,6 +8,7 @@ export const MAIN_NAV: NavItem[] = [
   { href: "/", label: "Trang chủ" },
   { href: "/campaigns", label: "Chiến dịch" },
   { href: "/finance", label: "Tài chính công khai" },
+  { href: "/faq", label: "Hỏi đáp" },
 ];
 
 /** Link đang mở: "/" chỉ khớp đúng, link khác khớp cả trang con (/campaigns/12) */
