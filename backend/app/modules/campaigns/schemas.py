@@ -9,6 +9,7 @@ from pydantic import (
     Field,
     StringConstraints,
     ValidationInfo,
+    computed_field,
     field_validator,
 )
 
@@ -115,12 +116,21 @@ class SortBy(str, Enum):
 
 
 class NeededItemOut(BaseModel):
+    """Hiện vật cần + tiến độ (BR-D08: tách "đã cam kết" và "đã nhận")."""
+
     model_config = ConfigDict(from_attributes=True)
 
     id: int
     name: str
     unit: str
     quantity: int
+    pledged_quantity: int = Field(description="Đã cam kết (không tính cam kết đã huỷ)")
+    received_quantity: int = Field(description="Đã nhận thực tế (received + delivered)")
+
+    @computed_field(description="Còn thiếu = cần − đã nhận (không âm)")
+    @property
+    def remaining_quantity(self) -> int:
+        return max(self.quantity - self.received_quantity, 0)
 
 
 class CampaignOut(BaseModel):

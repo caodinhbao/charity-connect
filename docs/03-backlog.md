@@ -43,7 +43,7 @@ Loại: **BE** = Backend, **FE** = Frontend, **TK** = Thiết kế/tài liệu.
 | | Mã | Đầu việc | Loại | Người | Kết quả cần đạt |
 |--|----|----------|------|-------|-----------------|
 | [x] | D01 | Thanh toán sandbox có xác nhận + idempotency | BE | TV2 | Không cộng tiền pending/trùng |
-| [ ] | D02 | API hiện vật: cam kết → tiếp nhận → bàn giao | BE | TV2 | Phân biệt cam kết và đã nhận |
+| [x] | D02 | API hiện vật: cam kết → tiếp nhận → bàn giao | BE | TV2 | Phân biệt cam kết và đã nhận |
 | [ ] | D03 | UI quyên góp tiền/hiện vật + lịch sử | FE | TV2 | Thể hiện rõ mọi trạng thái |
 | [ ] | D04 | API chi tiêu, báo cáo, tổng hợp thu chi | BE | TV1 | Khớp các khoản thu đã xác nhận |
 | [ ] | D05 | UI công khai tài chính + thanh tiến độ | FE | TV1 | Dữ liệu kiểm tra được nguồn |
