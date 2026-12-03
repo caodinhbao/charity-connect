@@ -26,7 +26,7 @@ from sqlalchemy.orm import Session
 from app.core.clock import today_vn
 from app.core.errors import BadRequestError, ConflictError, NotFoundError
 from app.core.pagination import Page, PageParams, paginate
-from app.core.uploads import delete_file, file_path, read_upload, save_file
+from app.core.uploads import delete_file, media_type, read_file, read_upload, save_file
 from app.modules.audit.service import record_audit
 from app.modules.auth.models import User, UserRole
 from app.modules.campaigns.models import Campaign, CampaignNeededItem, CampaignStatus
@@ -450,9 +450,10 @@ def set_cover(
 
 def get_cover(db: Session, campaign_id: int, user: User | None):
     c = get_visible(db, campaign_id, user)
-    if not c.cover_image or not (path := file_path(c.cover_image)).is_file():
+    data = read_file(c.cover_image) if c.cover_image else None
+    if data is None:
         raise NotFoundError("Chiến dịch chưa có ảnh bìa")
-    return path, ("image/png" if path.suffix == ".png" else "image/jpeg")
+    return data, media_type(c.cover_image)
 
 
 # --- Cho module donations -----------------------------------------------------

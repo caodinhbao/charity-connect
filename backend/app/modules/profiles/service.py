@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import BadRequestError, ConflictError, ForbiddenError, NotFoundError
 from app.core.pagination import Page, PageParams, paginate
-from app.core.uploads import delete_file, file_path, read_upload, save_file
+from app.core.uploads import delete_file, read_file, read_upload, save_file
 from app.modules.audit.service import record_audit
 from app.modules.auth.models import User, UserRole
 from app.modules.profiles.models import (
@@ -279,12 +279,12 @@ def _find_document(profile: BeneficiaryProfile, document_id: int) -> ProfileDocu
 
 
 def get_document_file(db: Session, profile_id: int, document_id: int, user: User):
-    """Trả (document, đường dẫn file) nếu người xem có quyền."""
+    """Trả (document, nội dung file) nếu người xem có quyền."""
     document = _find_document(get_for_view(db, profile_id, user), document_id)
-    path = file_path(document.stored_name)
-    if not path.is_file():
+    data = read_file(document.stored_name)
+    if data is None:
         raise NotFoundError("File minh chứng không còn trên máy chủ", code="file_missing")
-    return document, path
+    return document, data
 
 
 def delete_document(

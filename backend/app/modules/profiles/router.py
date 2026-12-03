@@ -1,8 +1,9 @@
 from fastapi import APIRouter, Depends, File, Request, Response, UploadFile, status
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
+from app.core.uploads import file_response
 from app.core.pagination import Page, PageParams
 from app.modules.audit.service import client_ip
 from app.modules.auth.dependencies import get_current_user
@@ -113,7 +114,7 @@ def upload_document(
 @router.get(
     "/{profile_id}/documents/{document_id}",
     summary="Tải file minh chứng (chủ hồ sơ hoặc Admin)",
-    response_class=FileResponse,
+    response_class=Response,
     responses=_NOT_FOUND,
 )
 def download_document(
@@ -122,14 +123,9 @@ def download_document(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    document, path = service.get_document_file(db, profile_id, document_id, user)
-    return FileResponse(
-        path,
-        media_type=document.content_type,
-        filename=document.original_name,
-        content_disposition_type="attachment",  # không cho trình duyệt hiển thị trực tiếp
-        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"},
-    )
+    document, data = service.get_document_file(db, profile_id, document_id, user)
+    # attachment: không cho trình duyệt hiển thị trực tiếp
+    return file_response(data, document.content_type, document.original_name)
 
 
 @router.delete(

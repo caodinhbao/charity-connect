@@ -12,7 +12,6 @@ Mọi lần đổi trạng thái đều ghi audit log (FR-AUD-01). DB có trigge
 """
 
 from datetime import datetime, timezone
-from pathlib import Path
 
 from fastapi import UploadFile
 from sqlalchemy import select
@@ -22,7 +21,7 @@ from app.core.clock import today_vn
 from app.core.config import get_settings
 from app.core.errors import BadRequestError, ConflictError, NotFoundError
 from app.core.pagination import Page, PageParams, paginate
-from app.core.uploads import delete_file, file_path, read_upload, save_file
+from app.core.uploads import delete_file, media_type, read_file, read_upload, save_file
 from app.modules.audit.service import record_audit
 from app.modules.auth import service as auth_service
 from app.modules.auth.models import User, UserRole
@@ -270,12 +269,14 @@ def get_for_view(db: Session, pledge_id: int, user: User) -> InKindPledge:
     return p
 
 
-def get_proof(db: Session, pledge_id: int, user: User) -> tuple[Path, str]:
-    """Minh chứng bàn giao: chỉ người cam kết và Admin (có thể chứa ảnh người nhận)."""
+def get_proof(db: Session, pledge_id: int, user: User) -> tuple[bytes, str, str]:
+    """Minh chứng bàn giao: chỉ người cam kết và Admin (có thể chứa ảnh người nhận).
+    Trả (nội dung, tên file, content type)."""
     p = get_for_view(db, pledge_id, user)
-    if not p.delivery_proof or not (path := file_path(p.delivery_proof)).is_file():
+    data = read_file(p.delivery_proof) if p.delivery_proof else None
+    if data is None:
         raise NotFoundError("Chưa có minh chứng bàn giao", code="file_missing")
-    return path, p.delivery_proof_name or path.name
+    return data, p.delivery_proof_name or "minh-chung", media_type(p.delivery_proof)
 
 
 def list_mine(db: Session, user: User, params: PageParams) -> Page[PledgeOut]:

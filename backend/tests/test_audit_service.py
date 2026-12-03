@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from starlette.requests import Request
 
+from app.core.config import get_settings
 from app.modules.audit.models import AuditLog
 from app.modules.audit.service import client_ip, list_entity_history, record_audit
 from app.modules.auth.models import User, UserRole
@@ -21,9 +22,22 @@ def test_client_ip_from_socket():
     assert client_ip(_request()) == "10.0.0.5"
 
 
-def test_client_ip_prefers_forwarded_for():
-    req = _request({"X-Forwarded-For": "203.0.113.7, 10.0.0.1"})
-    assert client_ip(req) == "203.0.113.7"
+def test_client_ip_ignores_forwarded_for_without_proxy(monkeypatch):
+    """Mặc định không tin header do client tự gửi (chống giả IP để vượt giới hạn lượt)."""
+    monkeypatch.setattr(get_settings(), "trusted_proxy_hops", 0)
+    req = _request({"X-Forwarded-For": "1.2.3.4"})
+    assert client_ip(req) == "10.0.0.5"
+
+
+@pytest.mark.parametrize(("header", "hops", "expected"), [
+    ("203.0.113.7", 1, "203.0.113.7"),                    # proxy ghi IP client
+    ("1.2.3.4, 203.0.113.7", 1, "203.0.113.7"),           # client tự thêm 1.2.3.4 → bỏ qua
+    ("1.2.3.4, 203.0.113.7, 10.0.0.1", 2, "203.0.113.7"),  # 2 lớp proxy
+    ("203.0.113.7", 3, "203.0.113.7"),                    # ít phần tử hơn số proxy
+])
+def test_client_ip_behind_trusted_proxy(monkeypatch, header, hops, expected):
+    monkeypatch.setattr(get_settings(), "trusted_proxy_hops", hops)
+    assert client_ip(_request({"X-Forwarded-For": header})) == expected
 
 
 def test_client_ip_without_client():

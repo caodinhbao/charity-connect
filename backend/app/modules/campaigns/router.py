@@ -1,8 +1,9 @@
 from fastapi import APIRouter, Depends, File, Query, Request, UploadFile, status
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
+from app.core.uploads import file_response
 from app.core.pagination import Page, PageParams
 from app.modules.audit.service import client_ip
 from app.modules.auth.dependencies import get_optional_user, require_admin
@@ -102,15 +103,14 @@ def get_campaign(
     return _out(service.get_visible(db, campaign_id, user), user)
 
 
-@router.get("/{campaign_id}/cover", response_class=FileResponse, summary="Ảnh bìa")
+@router.get("/{campaign_id}/cover", response_class=Response, summary="Ảnh bìa")
 def get_cover(
     campaign_id: int,
     user: User | None = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ):
-    path, media_type = service.get_cover(db, campaign_id, user)
-    return FileResponse(path, media_type=media_type,
-                        headers={"X-Content-Type-Options": "nosniff"})
+    data, media_type = service.get_cover(db, campaign_id, user)
+    return file_response(data, media_type, private=False)
 
 
 # --- Admin ----------------------------------------------------------------------
