@@ -37,7 +37,7 @@ Loại: **BE** = Backend, **FE** = Frontend, **TK** = Thiết kế/tài liệu.
 | [x] | C05 | API chiến dịch: tạo từ hồ sơ hợp lệ, lọc, phân trang | BE | TV2 | Chỉ trả chiến dịch được phép xem |
 | [x] | C06 | UI danh sách + chi tiết chiến dịch, tiến độ | FE | TV2 | Lọc, phân trang, xem chi tiết |
 | [x] | C07 | UI Admin tạo/công khai chiến dịch | FE | TV2 | Demo hồ sơ → chiến dịch công khai |
-| [ ] | C08 | Trang chủ + chiến dịch nổi bật | FE | TV2 | Trang chủ responsive |
+| [x] | C08 | Trang chủ + chiến dịch nổi bật | FE | TV2 | Trang chủ responsive |
 
 ## D. Quyên góp & minh bạch (Tuần 8–9)
 | | Mã | Đầu việc | Loại | Người | Kết quả cần đạt |

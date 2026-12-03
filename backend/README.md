@@ -184,6 +184,8 @@ Prefix `/api/v1/campaigns`.
 | API | Ai | Mô tả |
 |-----|----|-------|
 | `GET ""` | Mọi người | Danh sách: `q` (tiêu đề), `category`, `region`, `status`, `featured`, `sort` = `newest` / `ending_soon` / `near_goal`, phân trang |
+| `GET /stats` | Mọi người | Trang chủ: tổng tiền đã xác nhận, số chiến dịch, đang nhận quyên góp, hiện vật đã nhận |
+| `GET /featured` | Mọi người | Tối đa 6 chiến dịch đang nhận quyên góp: Admin đánh dấu nổi bật trước, rồi gần đạt mục tiêu (chưa đạt trước) |
 | `GET /filters` | Mọi người | Danh mục, khu vực đang có (không tính bản nháp) – cho ô lọc S-C02 |
 | `GET /{id}` | Mọi người | Chi tiết: mục tiêu, đã nhận, `progress_percent` (có thể > 100), `days_left`, `is_accepting_donations`, hiện vật cần |
 | `GET /{id}/cover` | Mọi người | Ảnh bìa |

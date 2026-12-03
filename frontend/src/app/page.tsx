@@ -1,8 +1,10 @@
 import { Container } from "@/components/layout/Container";
+import { FeaturedCampaigns, HomeStats } from "@/components/home/HomeSections";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card, CardBody } from "@/components/ui/Card";
 
-// Trang chủ tạm – C08 (TV2) thay bằng số liệu tổng + chiến dịch nổi bật.
+/** S-C01 – Trang chủ: banner, số liệu tổng, chiến dịch nổi bật, cách hoạt động, lối vào chatbot. */
+
 const STEPS = [
   { icon: "📝", title: "Gửi hồ sơ", text: "Người cần hỗ trợ gửi hoàn cảnh kèm minh chứng." },
   { icon: "🔍", title: "Xác minh", text: "Admin kiểm tra từng hồ sơ trước khi gây quỹ." },
@@ -29,6 +31,10 @@ export default function HomePage() {
         </div>
       </section>
 
+      <HomeStats />
+
+      <FeaturedCampaigns />
+
       <section aria-labelledby="how" className="space-y-4">
         <h2 id="how" className="text-xl font-semibold">Cách hoạt động</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -42,6 +48,15 @@ export default function HomePage() {
             </Card>
           ))}
         </div>
+      </section>
+
+      {/* Lối vào chatbot (S-C01) – E04 thay bằng nút mở khung chat */}
+      <section aria-labelledby="chat" className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-6 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 id="chat" className="font-semibold">Có câu hỏi về chiến dịch?</h2>
+          <p className="text-sm text-muted">Trợ lý hỏi đáp sẽ trả lời dựa trên thông tin công khai của nền tảng.</p>
+        </div>
+        <span className="text-sm font-medium text-muted">Sắp ra mắt</span>
       </section>
     </Container>
   );

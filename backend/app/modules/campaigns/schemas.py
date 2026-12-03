@@ -180,3 +180,12 @@ class FilterOptionsOut(BaseModel):
 
     categories: list[str]
     regions: list[str]
+
+
+class StatsOut(BaseModel):
+    """Số liệu tổng trên trang chủ (S-C01) – chỉ tính chiến dịch công khai/đã đóng."""
+
+    total_raised: int = Field(description="Tổng tiền đã xác nhận (BR-C06)")
+    campaigns: int = Field(description="Số chiến dịch đã công khai (kể cả đã kết thúc)")
+    active_campaigns: int = Field(description="Đang nhận quyên góp")
+    items_received: int = Field(description="Tổng số hiện vật đã nhận (mọi đơn vị)")

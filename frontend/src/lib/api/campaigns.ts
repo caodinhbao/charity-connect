@@ -77,7 +77,18 @@ export const SORT_OPTIONS: { value: CampaignSort; label: string }[] = [
   { value: "near_goal", label: "Gần đạt mục tiêu" },
 ];
 
+export interface HomeStats {
+  /** Tổng tiền đã xác nhận */
+  total_raised: number;
+  campaigns: number;
+  active_campaigns: number;
+  items_received: number;
+}
+
 export const campaignsApi = {
+  stats: (signal?: AbortSignal) => api.get<HomeStats>("/api/v1/campaigns/stats", { signal, auth: false }),
+  /** Tối đa 6: Admin đánh dấu nổi bật trước, rồi gần đạt mục tiêu */
+  featured: (signal?: AbortSignal) => api.get<Campaign[]>("/api/v1/campaigns/featured", { signal, auth: false }),
   list: (query: CampaignQuery, signal?: AbortSignal) =>
     api.get<Page<Campaign>>("/api/v1/campaigns", { query: { ...query }, signal }),
   get: (id: number, signal?: AbortSignal) =>
