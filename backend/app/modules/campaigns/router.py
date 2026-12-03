@@ -16,6 +16,7 @@ from app.modules.campaigns.schemas import (
     CampaignUpdate,
     CloseIn,
     EligibleProfileOut,
+    FilterOptionsOut,
     SortBy,
 )
 
@@ -52,6 +53,15 @@ def list_campaigns(
         db, user, params, q=q, category=category, region=region,
         status=status, featured=featured, sort=sort,
     )
+
+
+@router.get(
+    "/filters",
+    response_model=FilterOptionsOut,
+    summary="Danh mục, khu vực đang có (cho ô lọc ở trang danh sách)",
+)
+def filter_options(db: Session = Depends(get_db)):
+    return service.filter_options(db)
 
 
 @router.get(

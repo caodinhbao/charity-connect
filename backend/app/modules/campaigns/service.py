@@ -177,6 +177,17 @@ def list_campaigns(
     )
 
 
+def filter_options(db: Session) -> dict[str, list[str]]:
+    """Danh mục / khu vực của các chiến dịch khách xem được (không gồm nháp)."""
+    visible = Campaign.status != CampaignStatus.DRAFT
+
+    def distinct(col) -> list[str]:
+        rows = db.scalars(select(col).where(visible, col.is_not(None)).distinct().order_by(col))
+        return list(rows)
+
+    return {"categories": distinct(Campaign.category), "regions": distinct(Campaign.region)}
+
+
 def list_eligible_profiles(db: Session):
     """Hồ sơ `approved` chưa có chiến dịch đang mở (UC05 bước 2)."""
     busy = set(

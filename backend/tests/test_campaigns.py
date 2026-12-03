@@ -452,3 +452,10 @@ def test_get_campaign_for_donation(client, admin, make_profile, db_session):
         service.get_campaign_for_donation(db_session, future["id"])
     assert exc.value.code == "campaign_not_accepting"
     assert service.get_campaign_for_donation(db_session, live["id"]).id == live["id"]
+
+
+@pytest.mark.db
+def test_filter_options_only_from_visible_campaigns(client, admin, make_profile, three):
+    _create(client, admin, make_profile(), category="bi-mat", region="Nháp")  # nháp → không lộ
+    body = client.get(f"{BASE}/filters").json()
+    assert body == {"categories": ["giao-duc", "ha-tang", "y-te"], "regions": ["Huế", "Lào Cai"]}

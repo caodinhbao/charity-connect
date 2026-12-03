@@ -173,3 +173,10 @@ class EligibleProfileOut(BaseModel):
     id: int
     full_name: str | None
     support_needs: str | None
+
+
+class FilterOptionsOut(BaseModel):
+    """Giá trị cho ô lọc ở trang danh sách (S-C02) – lấy từ chiến dịch công khai."""
+
+    categories: list[str]
+    regions: list[str]
