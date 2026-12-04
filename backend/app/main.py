@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.core import db
+from app.core import db, http_security
 from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 
@@ -10,6 +10,9 @@ settings = get_settings()
 
 app = FastAPI(title=settings.app_name, version="0.1.0")
 register_error_handlers(app)
+
+# Đăng ký TRƯỚC CORS → CORS bọc ngoài cùng, response 413 vẫn có header CORS để FE đọc được lỗi
+http_security.install(app)
 
 app.add_middleware(
     CORSMiddleware,

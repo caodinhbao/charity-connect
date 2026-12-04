@@ -310,6 +310,22 @@ Tên lưu của file trên Cloudinary có tiền tố `cld:` → đổi nơi lư
 
 `TRUSTED_PROXY_HOPS` = số proxy đứng trước backend (Render: `1`). Mặc định `0`: bỏ qua `X-Forwarded-For` (người dùng tự gửi được → giả IP để vượt giới hạn lượt hỏi chatbot, ghi IP giả vào audit log).
 
+## Bảo mật (F03)
+
+Đã rà: tài liệu hồ sơ, token, file upload, log, dữ liệu công khai. Test: `tests/test_security.py`.
+
+| Hạng mục | Cách xử lý |
+|----------|------------|
+| Dò mật khẩu | Sai `LOGIN_MAX_FAILURES` (5) lần cho cùng email + IP → `429 too_many_login_attempts` trong `LOGIN_LOCKOUT_MINUTES` (15). Email không tồn tại bị đếm như email thật (không dùng 429 để dò email) |
+| Tài liệu hồ sơ, minh chứng bàn giao | Chỉ chủ sở hữu + Admin tải được; người khác nhận 404 (không lộ là có tồn tại). Tải về dạng `attachment` + `nosniff` |
+| Token | JWT 60 phút, quyền đọc lại từ DB mỗi request (khoá tài khoản có hiệu lực ngay); production bắt buộc `JWT_SECRET` ≥ 32 ký tự. Không ghi token/mật khẩu vào log, không đưa token lên URL |
+| Header | Mọi response: `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, CSP chặt (trừ `/docs`); request có token → `Cache-Control: no-store`; production → HSTS |
+| Request lớn | `Content-Length` > `MAX_REQUEST_MB` (6) → `413` trước khi đọc body |
+| Lỗi | Lỗi 500 chỉ trả thông báo chung, chi tiết ghi log server; lỗi validation không trả lại dữ liệu đã nhập |
+| Dữ liệu công khai / chatbot | Chiến dịch công khai và chỉ mục RAG không chứa SĐT, địa chỉ, giấy tờ của người nhận; audit log che mật khẩu, token |
+
+Chưa làm (chấp nhận cho MVP): token ở `localStorage` (giảm rủi ro bằng cách không chèn HTML thô ở FE); giới hạn lượt lưu trong bộ nhớ, chỉ đúng khi chạy 1 tiến trình; chưa giới hạn số lần đăng ký.
+
 ## Chạy trên máy
 
 Yêu cầu: Python 3.11, Docker Desktop (đang chạy).

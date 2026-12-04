@@ -90,7 +90,9 @@ def client(db_session: Session):
 
     from app.core.db import get_db
     from app.main import app
+    from app.modules.auth.router import login_limiter
 
+    login_limiter.reset()  # TestClient luôn cùng IP → không để lần đăng nhập sai dồn giữa các test
     app.dependency_overrides[get_db] = lambda: db_session
     try:
         yield TestClient(app)
