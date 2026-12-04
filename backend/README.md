@@ -258,6 +258,29 @@ Prefix `/api/v1/in-kind`. Trạng thái: `pledged → received → delivered`, `
 - Audit: `in_kind.pledge`, `in_kind.cancel`, `in_kind.admin_cancel`, `in_kind.receive`, `in_kind.deliver`.
 - Hướng dẫn gửi hàng lấy địa chỉ từ `IN_KIND_DROPOFF_ADDRESS`.
 
+## Thu chi công khai (D04)
+
+Prefix `/api/v1/finance`. **Khoản thu** = giao dịch quyên góp `confirmed` (đọc qua `donations.service`, không có bảng thu riêng) → báo cáo luôn khớp số "đã nhận" của chiến dịch; pending/failed không tính. **Khoản chi** = bảng `expenses` do Admin ghi.
+
+| Endpoint | Ai | Mô tả |
+|----------|----|-------|
+| `GET /summary?campaign_id=&from=&to=` | Mọi người | Tổng thu, tổng chi, số dư (+ thông tin chiến dịch khi lọc 1 chiến dịch). Ngày theo giờ Việt Nam |
+| `GET /campaigns` | Mọi người | Thu – chi – số dư từng chiến dịch đã công khai (phân trang) |
+| `GET /ledger?campaign_id=&from=&to=&type=income\|expense` | Mọi người | Danh sách thu + chi trộn theo ngày, mới nhất trước. Mã đối soát `GD-<id>` / `CHI-<id>`; thu ẩn danh hiện "Quyên góp ẩn danh" |
+| `GET /expenses/{id}/receipt` | Mọi người / Admin | Chứng từ: khách chỉ tải được chứng từ **công khai** của khoản chi còn hiệu lực; Admin tải mọi chứng từ |
+| `POST /expenses` (multipart) | Admin | `campaign_id, amount, spent_on, description, category?, payee?, receipt_public, file` |
+| `GET /expenses?campaign_id=&status=` | Admin | Mọi khoản chi, kể cả đã huỷ |
+| `POST /expenses/{id}/void` `{reason}` | Admin | Huỷ khoản ghi sai (bắt buộc lý do) |
+| `PUT /expenses/{id}/receipt-visibility` `{public}` | Admin | Bật/tắt công khai chứng từ |
+
+Quy tắc:
+- Chỉ chiến dịch đã công khai (published/closed); nháp → 404, không xuất hiện trong báo cáo.
+- Bắt buộc chứng từ JPG/PNG/PDF (400 `receipt_required`). Chứng từ mặc định **không** công khai – có thể chứa thông tin cá nhân.
+- Ngày chi từ ngày bắt đầu chiến dịch đến hôm nay (400 `invalid_spent_on`).
+- Tổng chi không vượt tổng thu đã xác nhận (409 `insufficient_balance`, `details.balance`); khoá dòng chiến dịch khi ghi để 2 khoản chi đồng thời không cùng vượt.
+- **Không sửa, không xoá**: ghi sai → huỷ (`voided`) rồi ghi khoản mới. Khoản đã huỷ không tính vào tổng chi, không hiện ở báo cáo công khai, Admin vẫn xem được. Trigger DB chặn sửa nội dung/số tiền/chứng từ, sửa khoản đã huỷ và xoá.
+- Audit: `expense.create`, `expense.void`, `expense.receipt_visibility`.
+
 ## Chatbot RAG (E01–E03)
 
 Prefix `/api/v1/rag`. Dữ liệu **chỉ gồm thông tin công khai**: FAQ/quy trình (`app/modules/rag/data/faq.md`) và chiến dịch đã công khai. Không bao giờ có hồ sơ hoàn cảnh, giao dịch, người dùng.

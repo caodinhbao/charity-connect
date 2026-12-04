@@ -479,6 +479,33 @@ def get_titles(db: Session, campaign_ids: set[int]) -> dict[int, str]:
     return {cid: title for cid, title in rows}
 
 
+def lock_public(db: Session, campaign_id: int) -> Campaign:
+    """Cho module finance: khoá dòng chiến dịch đã công khai (published/closed) để các khoản chi
+    ghi đồng thời không cùng vượt số dư. Nháp/không tồn tại → 404."""
+    c = _lock(db, campaign_id)
+    if c.status == CampaignStatus.DRAFT:
+        raise NotFoundError(NOT_FOUND)
+    return c
+
+
+def public_ids(db: Session, campaign_ids: set[int] | None = None) -> list[int]:
+    """Id các chiến dịch đã công khai (published/closed), mới nhất trước."""
+    stmt = select(Campaign.id).where(Campaign.status != CampaignStatus.DRAFT)
+    if campaign_ids is not None:
+        stmt = stmt.where(Campaign.id.in_(campaign_ids))
+    return list(db.scalars(stmt.order_by(Campaign.id.desc())))
+
+
+def public_outs(db: Session, campaign_ids: list[int]) -> dict[int, CampaignOut]:
+    """{id: CampaignOut} cho chiến dịch đã công khai trong danh sách (bỏ qua nháp)."""
+    if not campaign_ids:
+        return {}
+    rows = db.scalars(
+        select(Campaign).where(Campaign.id.in_(campaign_ids), Campaign.status != CampaignStatus.DRAFT)
+    )
+    return {c.id: to_out(c) for c in rows}
+
+
 def add_raised_amount(db: Session, campaign_id: int, amount: int) -> None:
     """Cộng tiền đã xác nhận – một câu UPDATE nguyên tử, không commit (gọi trong transaction
     xác nhận giao dịch của module donations)."""

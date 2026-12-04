@@ -41,6 +41,7 @@ from app.modules.donations import service as donations
 from app.modules.donations.in_kind_schemas import PledgeCreate, ReceiveIn
 from app.modules.donations.models import DeliveryMethod
 from app.modules.donations.schemas import CallbackResult, DonationCreate
+from app.modules.finance import service as finance
 from app.modules.profiles import service as profiles
 from app.modules.profiles.schemas import ProfileIn
 from app.modules.verification import service as verification
@@ -69,6 +70,34 @@ def _png(r: int, g: int, b: int, w: int = 64, h: int = 36) -> bytes:
     raw = b"".join(b"\x00" + bytes((r, g, b)) * w for _ in range(h))
     return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
             + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
+
+
+def _pdf(title: str) -> bytes:
+    """PDF 1 trang mở được bằng trình xem thường (hoá đơn giả). Font chuẩn không có dấu tiếng Việt
+    → bỏ dấu."""
+    import unicodedata
+
+    plain = unicodedata.normalize("NFD", title).replace("đ", "d").replace("Đ", "D")
+    plain = "".join(c for c in plain if unicodedata.category(c) != "Mn" and ord(c) < 128)
+    plain = plain.replace("\\", "").replace("(", "").replace(")", "")
+    stream = f"BT /F1 16 Tf 50 780 Td (HOA DON - DU LIEU DEMO) Tj 0 -30 Td /F1 12 Tf ({plain}) Tj ET".encode()
+    objects = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R "
+        b"/Resources << /Font << /F1 5 0 R >> >> >>",
+        b"<< /Length " + str(len(stream)).encode() + b" >>\nstream\n" + stream + b"\nendstream",
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ]
+    out, offsets = bytearray(b"%PDF-1.4\n"), []
+    for i, body in enumerate(objects, 1):
+        offsets.append(len(out))
+        out += f"{i} 0 obj\n".encode() + body + b"\nendobj\n"
+    xref = len(out)
+    out += f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n".encode()
+    out += b"".join(f"{o:010d} 00000 n \n".encode() for o in offsets)
+    out += f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode()
+    return bytes(out)
 
 
 def _upload(name: str, data: bytes) -> UploadFile:
@@ -254,6 +283,24 @@ def seed(db: Session) -> bool:
     p4 = pledge(an, c_hoa, diapers, 5)
     in_kind.cancel_by_donor(db, an, p4.id, "Đã gửi tiền thay cho hiện vật", None)
     pledge(binh, c_lan, c_lan.needed_items[1].id, 6, note="Áo khoác size trẻ em 8–12 tuổi")
+
+    # --- Khoản chi (D04) -----------------------------------------------------------------
+    def expense(c, amount, days_ago, description, payee, *, public=True, category=None):
+        return finance.create_expense(
+            db, admin, campaign_id=c.id, amount=amount, spent_on=today - timedelta(days=days_ago),
+            description=description, category=category, payee=payee, receipt_public=public,
+            file=_upload("hoa-don.pdf", _pdf(description)), ip=None,
+        )
+
+    expense(c_hoa, 4_200_000, 10, "Chi phí chạy thận 12 buổi", "Bệnh viện Trung ương Huế", category="y-te")
+    expense(c_hoa, 1_350_000, 3, "Thuốc điều trị tháng này", "Nhà thuốc Long Châu Huế",
+            public=False, category="y-te")                                          # chứng từ không công khai
+    expense(c_dung, 18_000_000, 6, "Mua 40 tấm tôn và gỗ làm khung mái", "Cửa hàng VLXD Hồng Lĩnh",
+            category="nha-o")
+    wrong = expense(c_dung, 2_000_000, 5, "Công thợ lợp mái (nhập sai)", "Tổ thợ xã Thạch Hà")
+    finance.void_expense(db, admin, wrong.id, "Nhập sai số tiền – đã ghi lại khoản đúng", None)
+    expense(c_dung, 3_500_000, 5, "Công thợ lợp mái", "Tổ thợ xã Thạch Hà", category="nha-o")
+    expense(c_minh, 80_000_000, 2, "Chi phí phẫu thuật tim", "Bệnh viện Nhi Đồng 1", category="y-te")
 
     return True
 
