@@ -50,13 +50,23 @@ def _strip_accents(s: str) -> str:
     return "".join(c for c in s if unicodedata.category(c) != "Mn").replace("đ", "d")
 
 
+# Từ của lĩnh vực, có mặt ở gần như mọi nguồn ("chiến dịch hỗ trợ…", "quyên góp…") → giảm
+# trọng số (giống IDF thấp), để từ khoá phân biệt như "chạy thận", "mái nhà" quyết định kết quả.
+_COMMON = {"chien", "dich", "ho", "tro", "quyen", "gop"}
+_COMMON_WEIGHT = 0.3
+
+
 def _tokens(text: str) -> list[tuple[str, float]]:
     words = [w for w in _WORD.findall(text.lower()) if w not in _STOP and not w.isdigit()]
     # Thêm bản không dấu: người dùng gõ "vien phi" vẫn khớp "viện phí"
     plain = [_strip_accents(w) for w in words]
+    out = [(w, _COMMON_WEIGHT if p in _COMMON else 1.0) for w, p in zip(words, plain)]
+    # Từ không dấu (ASCII như "charityconnect") trùng với bản gốc → không đếm 2 lần
+    out += [(p, _COMMON_WEIGHT if p in _COMMON else 1.0) for w, p in zip(words, plain) if p != w]
     # Cụm 2 từ ("hien_vat", "an_danh") mang nghĩa rõ hơn từ đơn → trọng số cao hơn
-    bigrams = [f"{a}_{b}" for a, b in zip(plain, plain[1:])]
-    return [(t, 1.0) for t in words + plain] + [(b, 2.0) for b in bigrams]
+    for a, b in zip(plain, plain[1:]):
+        out.append((f"{a}_{b}", _COMMON_WEIGHT if a in _COMMON and b in _COMMON else 2.0))
+    return out
 
 
 def _bucket(token: str) -> tuple[int, float]:
@@ -66,8 +76,9 @@ def _bucket(token: str) -> tuple[int, float]:
 
 
 class LocalEmbedder:
-    name = "local-hash-v2"
-    default_min_score = 0.2
+    name = "local-hash-v3"
+    # Đo trên bộ E06 (eval_cases.json): câu ngoài phạm vi ≤ 0.07, câu có nguồn ≥ 0.12
+    default_min_score = 0.1
 
     def _embed(self, text: str) -> list[float]:
         counts: dict[str, float] = {}
