@@ -28,6 +28,9 @@ class Settings(BaseSettings):
 
     jwt_secret: str = "change-me"
     jwt_expire_minutes: int = 60
+    # Chống dò mật khẩu (F03): sai quá N lần cho cùng email từ cùng IP → khoá tạm M phút
+    login_max_failures: int = 5
+    login_lockout_minutes: int = 15
 
     # Chuỗi phân tách bằng dấu phẩy, ví dụ: "http://localhost:3000,http://127.0.0.1:3000"
     cors_origins: str = "http://localhost:3000"
@@ -40,6 +43,9 @@ class Settings(BaseSettings):
     cloudinary_url: str = ""
     cloudinary_folder: str = "charity-connect"
     max_upload_mb: int = 5
+    # Request lớn hơn mức này bị từ chối (413) trước khi đọc body – chặn upload khổng lồ
+    # làm đầy ổ đĩa tạm. Mỗi request chỉ có 1 file + vài trường form.
+    max_request_mb: int = 6
 
     # Khoá ký HMAC callback thanh toán (NFR-SEC-04). Sandbox và backend dùng chung khoá này.
     payment_webhook_secret: str = "change-me"
