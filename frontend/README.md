@@ -23,6 +23,7 @@ NEXT_PUBLIC_API_URL=http://localhost:8000
 | `npm run typecheck` | Kiểm tra kiểu TypeScript |
 | `npm test` | Test (Vitest + Testing Library) |
 | `npm run build && npm start` | Chạy bản production |
+| `npm run e2e` | E2E (Playwright): build production rồi chạy trên Chromium – xem mục E2E |
 
 CI chạy đủ lint → typecheck → test → build cho mỗi PR.
 
@@ -120,6 +121,28 @@ export default function MyProfilesPage() {
 - Lịch sử chỉ lưu trong `sessionStorage` của tab (đóng tab là mất); server không lưu (BR-R04).
 - Trạng thái: câu hỏi gợi ý, "Đang trả lời…", lỗi + "Thử lại" (gửi lại đúng câu hỏi), từ chối câu hỏi riêng tư, nguồn tham khảo có link (`/faq#…`, `/campaigns/<id>`).
 - Câu hỏi ≤ 500 ký tự; Enter gửi, Shift+Enter xuống dòng.
+
+## E2E (F02 – Playwright)
+
+Thư mục `e2e/`, cấu hình `playwright.config.ts`. Cần backend chạy ở `http://localhost:8000` (đổi bằng `E2E_API_URL`) và **đã seed**:
+
+```bash
+docker compose up -d db backend
+docker compose exec backend python -m app.scripts.seed
+cd frontend
+npx playwright install chromium   # lần đầu
+npm run e2e                        # build + chạy; đã build rồi thì: npm run e2e:run
+npx playwright show-report         # xem báo cáo (khi chạy trên CI: tải artifact playwright-report)
+```
+
+| File | Kịch bản |
+|------|----------|
+| `public.spec.ts` | Khách: trang chủ → lọc → chi tiết (tiến độ hiện vật, ẩn danh); bắt đăng nhập rồi quay lại; chặn trang Admin; chatbot có nguồn + từ chối hỏi riêng tư |
+| `donation.spec.ts` | Đăng ký → quyên góp → sandbox thành công → tiến độ tăng đúng số tiền; thất bại không cộng tiền + thử lại; bấm liên tục chỉ 1 giao dịch |
+| `in-kind.spec.ts` | Cam kết → Admin tiếp nhận (nhận thiếu) → bàn giao (bắt buộc minh chứng) → nhà hảo tâm thấy + tải minh chứng |
+| `admin-campaign.spec.ts` | Admin tạo chiến dịch từ hồ sơ đã duyệt → nháp khách không thấy → công khai (khoá mục tiêu) → khách thấy → đóng |
+
+Test tự tạo tài khoản/chiến dịch riêng (tên có mã ngẫu nhiên), luôn đóng chiến dịch đã tạo → chạy lại được; nhưng **thêm dữ liệu test vào DB – đừng chạy trên DB dùng để demo**.
 
 ## UI kit
 

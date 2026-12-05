@@ -104,6 +104,7 @@ GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) chạy tr�
 | Backend – build Docker image | Đảm bảo `backend/Dockerfile` build được |
 | Frontend – lint, test & build | `npm ci`, `lint`, `typecheck`, `test` (Vitest), `build` |
 | Frontend – build Docker image | Đảm bảo `frontend/Dockerfile` build được |
+| E2E – luồng TV2 (Playwright) | DB mới + seed, chạy backend + frontend production, Chromium đi qua: khách xem chiến dịch → đăng ký → quyên góp qua sandbox → hiện vật (Admin tiếp nhận/bàn giao) → Admin tạo/công khai/đóng chiến dịch → chatbot. Lỗi thì lưu báo cáo + ảnh chụp |
 
 PR chỉ merge khi CI xanh.
 
