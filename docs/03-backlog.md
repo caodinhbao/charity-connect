@@ -47,7 +47,7 @@ Loại: **BE** = Backend, **FE** = Frontend, **TK** = Thiết kế/tài liệu.
 | [x] | D03 | UI quyên góp tiền/hiện vật + lịch sử | FE | TV2 | Thể hiện rõ mọi trạng thái |
 | [x] | D04 | API chi tiêu, báo cáo, tổng hợp thu chi | BE | TV1 | Khớp các khoản thu đã xác nhận |
 | [x] | D05 | UI công khai tài chính + thanh tiến độ | FE | TV1 | Dữ liệu kiểm tra được nguồn |
-| [ ] | D06 | UI Admin quản lý khoản chi + chứng từ | FE | TV1 | Không sửa/xoá tuỳ tiện, có audit log |
+| [x] | D06 | UI Admin quản lý khoản chi + chứng từ | FE | TV1 | Không sửa/xoá tuỳ tiện, có audit log |
 
 ## E. AI RAG (Tuần 10–11)
 | | Mã | Đầu việc | Loại | Người | Kết quả cần đạt |
