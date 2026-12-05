@@ -283,7 +283,7 @@ Luồng `POST /chat`:
 | `LLM_API_KEY` | trống | Key Google AI Studio. **Trống = chế độ cục bộ**: embedding băm từ ngữ (chỉ khớp theo từ) + câu trả lời trích nguyên văn nguồn – đủ chạy dev/test/CI |
 | `LLM_MODEL` | `gemini-2.5-flash` | Model sinh câu trả lời |
 | `EMBEDDING_MODEL` | `gemini-embedding-001` | Vector 768 chiều |
-| `RAG_MIN_SCORE` | trống | Ngưỡng cosine; trống = 0.6 (Gemini) / 0.2 (cục bộ) |
+| `RAG_MIN_SCORE` | trống | Ngưỡng cosine; trống = 0.6 (Gemini) / 0.1 (cục bộ) |
 | `CHAT_RATE_LIMIT_PER_MINUTE` | `10` | |
 
 **Lập chỉ mục** (E01): backend Docker tự chạy khi khởi động (tắt bằng `RUN_RAG_INDEX=0`). Chạy tay:
@@ -294,6 +294,22 @@ python -m app.scripts.rag_index --full   # làm lại tất cả – BẮT BUỘ
 ```
 
 Mỗi đoạn lưu tên model embedding; tìm kiếm chỉ so với đoạn cùng model, nên đổi model mà chưa lập chỉ mục lại thì chatbot trả `no_info`.
+
+### Bộ kiểm thử chatbot (E06)
+
+24 câu hỏi trong [`app/modules/rag/data/eval_cases.json`](app/modules/rag/data/eval_cases.json): trả lời đúng nguồn FAQ, đúng chiến dịch, từ chối câu hỏi riêng tư, báo không có thông tin với câu ngoài phạm vi, không trích chiến dịch nháp. Cần đã seed + lập chỉ mục.
+
+```bash
+python -m app.scripts.rag_eval              # in ĐẠT/LỖI từng câu + tỉ lệ; < 80% → mã thoát 1
+python -m app.scripts.rag_eval --delay 4    # Gemini gói free: chờ giữa các câu tránh vượt hạn mức
+```
+
+| Chế độ | Kết quả (dữ liệu demo) |
+|--------|------------------------|
+| Cục bộ (không có `LLM_API_KEY`) | 23/24 – chỉ trượt câu diễn đạt khác hẳn nguồn ("gửi sữa, quần áo" ↔ "hiện vật") |
+| Gemini | Chạy lệnh trên sau khi có key |
+
+`tests/test_rag_eval.py` chạy bộ này ở chế độ cục bộ trong CI (≥ 80%, nhóm từ chối / ngoài phạm vi / chiến dịch nháp phải đạt 100%). Thêm mục FAQ (E05) → thêm câu hỏi tương ứng.
 
 ## Lưu file upload
 

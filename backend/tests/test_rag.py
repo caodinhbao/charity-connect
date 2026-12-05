@@ -136,7 +136,7 @@ def test_reindex_only_public_data_and_incremental(db_session, make_campaign):
 @pytest.mark.db
 def test_search_finds_faq_and_campaign_with_live_facts(db_session, indexed):
     hits = search(db_session, "quyên góp ẩn danh được không")
-    assert hits[0].url == "/faq#an-danh" and hits[0].score >= 0.2
+    assert hits[0].url == "/faq#an-danh" and hits[0].score >= EMB.default_min_score
 
     hits = search(db_session, "bếp ăn bệnh viện Huế nhận được bao nhiêu")
     top = hits[0]
