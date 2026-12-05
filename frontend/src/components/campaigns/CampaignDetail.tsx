@@ -128,7 +128,10 @@ function ProgressCard({ campaign: c }: { campaign: Campaign }) {
           <DonateActions campaign={c} />
         )}
         <p className="text-xs text-muted">
-          Số đã nhận chỉ tính các khoản đã được xác nhận thanh toán.
+          Số đã nhận chỉ tính các khoản đã được xác nhận thanh toán.{" "}
+          <Link href={`/finance?campaign=${c.id}`} className="font-medium text-brand-700 hover:underline">
+            Xem thu chi công khai →
+          </Link>
         </p>
       </CardBody>
     </Card>
