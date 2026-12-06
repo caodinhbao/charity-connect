@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
 
-import { HOA_CAMPAIGN } from "./helpers";
+import { API_URL, HOA_CAMPAIGN } from "./helpers";
 
 test.describe("Khách (chưa đăng nhập)", () => {
-  test("trang chủ → danh sách → lọc → chi tiết chiến dịch", async ({ page }) => {
+  test("trang chủ → danh sách → lọc → chi tiết chiến dịch", async ({ page, request }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { name: /Kết nối yêu thương/ })).toBeVisible();
     await expect(page.getByText("Đã quyên góp (đã xác nhận)")).toBeVisible();
@@ -24,12 +24,21 @@ test.describe("Khách (chưa đăng nhập)", () => {
     const milk = page.locator("li", { hasText: "Sữa dinh dưỡng" });
     await expect(milk.getByText("Đã cam kết")).toBeVisible();
     await expect(milk.getByText("Đã nhận", { exact: true })).toBeVisible();
-    // Người ủng hộ: ẩn danh hiện "Ẩn danh" (BR-D06)
-    await expect(page.getByText("Ẩn danh").first()).toBeVisible();
+    // Người ủng hộ: danh sách hiện; ẩn danh hiện "Ẩn danh" (BR-D06). Kiểm tra qua API toàn bộ
+    // danh sách – trang 1 trên giao diện có thể toàn khoản quyên góp của các lần chạy E2E trước.
+    await expect(page.getByRole("heading", { name: "Người ủng hộ" })).toBeVisible();
+    const id = page.url().split("/").pop();
+    const donors = await (await request.get(`${API_URL}/api/v1/donations/campaigns/${id}/donors`, {
+      params: { page_size: 100 },
+    })).json();
+    const names: string[] = donors.items.map((d: { name: string }) => d.name);
+    expect(names).toContain("Ẩn danh");
+    expect(names.join(" ")).not.toMatch(/binh\.tran|@/); // không lộ email người ẩn danh
   });
 
   test("quyên góp cần đăng nhập → chuyển sang /login rồi quay lại đúng trang", async ({ page }) => {
-    await page.goto("/campaigns");
+    // Tìm theo tên: trang 1 danh sách có thể đầy chiến dịch do các lần chạy E2E trước tạo ra
+    await page.goto(`/campaigns?q=${encodeURIComponent("chạy thận")}`);
     await page.getByRole("link", { name: HOA_CAMPAIGN }).click();
     await page.getByRole("link", { name: "Quyên góp tiền" }).first().click();
     await expect(page).toHaveURL(/\/login\?next=%2Fcampaigns%2F\d+%2Fdonate/);

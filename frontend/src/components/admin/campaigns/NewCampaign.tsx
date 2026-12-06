@@ -7,7 +7,7 @@
  */
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 import {
   Alert,
@@ -28,7 +28,8 @@ import { cn } from "@/lib/cn";
 import { useFetch } from "@/lib/useFetch";
 import { CampaignForm } from "./CampaignForm";
 
-export function NewCampaign() {
+/** `profileId`: chọn sẵn hồ sơ (từ trang duyệt hồ sơ → "Tạo chiến dịch từ hồ sơ này") */
+export function NewCampaign({ profileId }: { profileId?: number }) {
   const router = useRouter();
   const toast = useToast();
   const profiles = useFetch("eligible-profiles", (s) => adminCampaignsApi.eligibleProfiles(s));
@@ -44,6 +45,15 @@ export function NewCampaign() {
     // Điền sẵn nhu cầu hỗ trợ (thông tin công khai) – Admin cần đọc lại, bỏ dữ liệu riêng tư nếu có
     setValues((v) => ({ ...v, description: v.description || (p.support_needs ?? "") }));
   }
+
+  // Chọn sẵn hồ sơ một lần khi danh sách hồ sơ đủ điều kiện tải xong
+  const [preselected, setPreselected] = useState(false);
+  useEffect(() => {
+    if (preselected || !profileId || !profiles.data) return;
+    setPreselected(true);
+    const found = profiles.data.find((p) => p.id === profileId);
+    if (found) choose(found);
+  }, [profiles.data, profileId, preselected]);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();

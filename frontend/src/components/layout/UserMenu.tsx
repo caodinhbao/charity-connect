@@ -10,11 +10,12 @@ import { useAuth } from "@/lib/auth/AuthProvider";
 import { loginUrl } from "@/lib/auth/redirect";
 import { cn } from "@/lib/cn";
 
-/** Link trong menu người dùng. Thêm trang cá nhân mới (vd. C02 hồ sơ) vào đây. */
+/** Link trong menu người dùng. Thêm trang cá nhân mới vào đây. */
 export function accountLinks(user: User): { href: string; label: string }[] {
   const links = [
     { href: "/account", label: "Tài khoản của tôi" },
     { href: "/account/donations", label: "Lịch sử quyên góp" },
+    { href: "/profiles", label: "Hồ sơ của tôi" },
   ];
   if (user.role === "admin") links.push({ href: "/admin", label: "Quản trị" });
   return links;
