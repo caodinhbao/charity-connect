@@ -4,7 +4,7 @@ Test KHÔNG gọi Gemini: dùng embedding cục bộ + bộ sinh giả lập.
 """
 
 import json
-from datetime import date
+from datetime import date, datetime, timezone
 
 import pytest
 
@@ -142,6 +142,41 @@ def test_search_finds_faq_and_campaign_with_live_facts(db_session, indexed):
     top = hits[0]
     assert top.url == f"/campaigns/{indexed.id}"
     assert "2.500.000 đồng" in top.live_facts  # số liệu lấy trực tiếp, không từ chỉ mục
+
+
+@pytest.mark.db
+def test_search_live_facts_include_public_finance(db_session, indexed, admin_id):
+    """BR-R01: báo cáo thu chi công khai là nguồn của chatbot – số liệu đọc trực tiếp từ DB."""
+    from app.modules.donations.models import Donation, DonationStatus
+    from app.modules.finance.models import Expense, ExpenseStatus
+
+    db_session.add_all([
+        Donation(campaign_id=indexed.id, donor_id=admin_id, amount=2_500_000, status=DonationStatus.CONFIRMED,
+                 idempotency_key="k-rag-1", payment_ref="ref-rag-1", confirmed_at=datetime(2027, 1, 5, tzinfo=timezone.utc)),
+        Donation(campaign_id=indexed.id, donor_id=admin_id, amount=900_000, status=DonationStatus.PENDING,
+                 idempotency_key="k-rag-2", payment_ref="ref-rag-2"),
+        Expense(campaign_id=indexed.id, amount=600_000, spent_on=date(2027, 1, 6), description="Mua gạo",
+                payee="Đại lý gạo Huế", receipt="x.pdf", receipt_name="x.pdf", created_by=admin_id),
+        Expense(campaign_id=indexed.id, amount=400_000, spent_on=date(2027, 1, 7), description="Ghi nhầm",
+                receipt="y.pdf", receipt_name="y.pdf", created_by=admin_id, status=ExpenseStatus.VOIDED,
+                void_reason="Sai", voided_at=datetime(2027, 1, 7, tzinfo=timezone.utc)),
+    ])
+    db_session.flush()
+
+    top = search(db_session, "bếp ăn bệnh viện Huế đã chi bao nhiêu")[0]
+    assert top.url == f"/campaigns/{indexed.id}"
+    facts = top.live_facts
+    assert "tổng thu đã xác nhận 2.500.000 đồng" in facts  # pending không tính
+    assert "tổng chi 600.000 đồng (1 khoản chi)" in facts  # khoản đã huỷ không tính
+    assert "số dư 1.900.000 đồng" in facts
+    assert "06/01/2027 Mua gạo (Đại lý gạo Huế): 600.000 đồng" in facts
+    assert "Ghi nhầm" not in facts and f"/finance?campaign={indexed.id}" in facts
+    # Không đưa dữ liệu riêng tư của hồ sơ vào ngữ cảnh
+    assert "0909123456" not in facts and "Ngõ Bí Mật" not in facts
+
+    # Câu trả lời (chế độ trích nguồn) kèm số liệu thu chi
+    r = chat_mod.answer(db_session, "bếp ăn bệnh viện Huế chi tiêu thế nào", [])
+    assert "Thu chi công khai" in r.answer
 
 
 @pytest.mark.db
