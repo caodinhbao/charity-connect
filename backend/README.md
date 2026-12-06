@@ -295,7 +295,7 @@ Prefix `/api/v1/rag`. Dữ liệu **chỉ gồm thông tin công khai**: FAQ/quy
 Luồng `POST /chat`:
 1. Hỏi thông tin riêng tư của người nhận (CCCD, SĐT, địa chỉ, giấy tờ, tài khoản…) → `refused`, không tìm, không gọi LLM (`guard.py`).
 2. Tìm nguồn (pgvector, cosine). Không nguồn nào đạt ngưỡng → `no_info`, **không gọi LLM**.
-3. Gemini trả lời CHỈ từ nguồn, kèm số trích dẫn `[1]`; số liệu chiến dịch (đã nhận, còn bao nhiêu ngày) lấy **trực tiếp từ DB** lúc trả lời, không lấy từ chỉ mục.
+3. Gemini trả lời CHỈ từ nguồn, kèm số trích dẫn `[1]`; số liệu chiến dịch (đã nhận, còn bao nhiêu ngày, hiện vật) và **thu chi công khai** (tổng thu đã xác nhận, tổng chi, số dư, 3 khoản chi gần nhất – BR-R01) lấy **trực tiếp từ DB** lúc trả lời, không lấy từ chỉ mục.
 4. Giới hạn 10 câu/phút mỗi người/IP (`429 rate_limited`); LLM lỗi/quá thời gian → `503 llm_unavailable` (FE cho thử lại).
 5. Server **không lưu** câu hỏi/câu trả lời; lịch sử do trình duyệt gửi kèm (≤ 6 lượt gần nhất được dùng).
 
@@ -320,7 +320,7 @@ Mỗi đoạn lưu tên model embedding; tìm kiếm chỉ so với đoạn cùn
 
 ### Bộ kiểm thử chatbot (E06)
 
-24 câu hỏi trong [`app/modules/rag/data/eval_cases.json`](app/modules/rag/data/eval_cases.json): trả lời đúng nguồn FAQ, đúng chiến dịch, từ chối câu hỏi riêng tư, báo không có thông tin với câu ngoài phạm vi, không trích chiến dịch nháp. Cần đã seed + lập chỉ mục.
+25 câu hỏi trong [`app/modules/rag/data/eval_cases.json`](app/modules/rag/data/eval_cases.json): trả lời đúng nguồn FAQ, đúng chiến dịch (kể cả hỏi thu chi), từ chối câu hỏi riêng tư, báo không có thông tin với câu ngoài phạm vi, không trích chiến dịch nháp. Cần đã seed + lập chỉ mục.
 
 ```bash
 python -m app.scripts.rag_eval              # in ĐẠT/LỖI từng câu + tỉ lệ; < 80% → mã thoát 1
@@ -329,7 +329,7 @@ python -m app.scripts.rag_eval --delay 4    # Gemini gói free: chờ giữa cá
 
 | Chế độ | Kết quả (dữ liệu demo) |
 |--------|------------------------|
-| Cục bộ (không có `LLM_API_KEY`) | 23/24 – chỉ trượt câu diễn đạt khác hẳn nguồn ("gửi sữa, quần áo" ↔ "hiện vật") |
+| Cục bộ (không có `LLM_API_KEY`) | 24/25 – chỉ trượt câu diễn đạt khác hẳn nguồn ("gửi sữa, quần áo" ↔ "hiện vật") |
 | Gemini | Chạy lệnh trên sau khi có key |
 
 `tests/test_rag_eval.py` chạy bộ này ở chế độ cục bộ trong CI (≥ 80%, nhóm từ chối / ngoài phạm vi / chiến dịch nháp phải đạt 100%). Thêm mục FAQ (E05) → thêm câu hỏi tương ứng.

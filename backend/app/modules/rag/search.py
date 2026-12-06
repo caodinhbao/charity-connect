@@ -14,6 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.modules.campaigns import service as campaigns
+from app.modules.finance import service as finance
 from app.modules.rag.embeddings import Embedder, get_embedder, min_score
 from app.modules.rag.models import RagChunk, RagDocument, SourceType
 
@@ -28,7 +29,7 @@ class SearchHit:
     url: str
     content: str
     score: float
-    #: Số liệu hiện tại (chỉ chiến dịch): đã nhận, trạng thái… lấy trực tiếp từ DB
+    #: Số liệu hiện tại (chỉ chiến dịch): đã nhận, trạng thái, thu chi… lấy trực tiếp từ DB
     live_facts: str | None = None
 
 
@@ -63,6 +64,7 @@ def search(
 
     campaign_ids = {int(d.source_id) for _, d, _ in best.values() if d.source_type == SourceType.CAMPAIGN}
     facts = campaigns.live_facts(db, campaign_ids)  # chỉ chiến dịch còn công khai
+    money = finance.public_facts(db, set(facts))  # báo cáo thu chi công khai (BR-R01)
 
     hits = []
     for chunk, doc, score in sorted(best.values(), key=lambda t: t[2], reverse=True):
@@ -71,6 +73,8 @@ def search(
             live = facts.get(int(doc.source_id))
             if live is None:
                 continue  # không còn công khai
+            if money.get(int(doc.source_id)):
+                live = f"{live}; {money[int(doc.source_id)]}"
         hits.append(SearchHit(doc.source_type, doc.source_id, doc.title, doc.url,
                               chunk.content, round(score, 4), live))
         if len(hits) == k:

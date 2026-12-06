@@ -336,3 +336,41 @@ def list_expenses(db: Session, params: PageParams, campaign_id: int | None = Non
         **page.model_dump(exclude={"items"}),
         items=[to_admin_out(db, x, titles, names) for x in page.items],
     )
+
+
+# --- Cho chatbot (BR-R01: báo cáo thu chi là dữ liệu công khai) ------------------------------
+
+
+def _vnd(n: int) -> str:
+    # Cùng cách viết với số liệu chiến dịch (campaigns.live_facts) trong ngữ cảnh chatbot
+    return f"{n:,}".replace(",", ".") + " đồng"
+
+
+def public_facts(db: Session, campaign_ids: set[int], recent: int = 3) -> dict[int, str]:
+    """{campaign_id: tóm tắt thu chi công khai} cho các chiến dịch đã công khai trong danh sách.
+
+    Chỉ dùng dữ liệu đã công khai trên trang /finance: tổng thu đã xác nhận, tổng chi (không tính
+    khoản đã huỷ), số dư và vài khoản chi gần nhất (nội dung, đơn vị nhận, số tiền, ngày).
+    """
+    ids = campaigns.public_ids(db, campaign_ids) if campaign_ids else []
+    if not ids:
+        return {}
+    income = donations.confirmed_totals(db, ids)
+    expense = _expense_totals(db, ids)
+    out: dict[int, str] = {}
+    for cid in ids:
+        got, spent = income.get(cid, (0, 0))[0], expense.get(cid, (0, 0))
+        text = (f"Thu chi công khai: tổng thu đã xác nhận {_vnd(got)}, tổng chi {_vnd(spent[0])}"
+                f" ({spent[1]} khoản chi), số dư {_vnd(got - spent[0])}")
+        if spent[1]:
+            rows = db.scalars(
+                select(Expense).where(*_recorded([cid], None, None))
+                .order_by(Expense.spent_on.desc(), Expense.id.desc()).limit(recent)
+            )
+            items = [
+                f"{x.spent_on:%d/%m/%Y} {x.description}{f' ({x.payee})' if x.payee else ''}: {_vnd(x.amount)}"
+                for x in rows
+            ]
+            text += "; khoản chi gần nhất: " + "; ".join(items)
+        out[cid] = text + f"; chi tiết và chứng từ tại /finance?campaign={cid}"
+    return out

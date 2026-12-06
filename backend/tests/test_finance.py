@@ -380,3 +380,20 @@ def test_admin_list_requires_admin(client, donor):
 @pytest.mark.db
 def test_expense_model_registered(db_session):
     assert db_session.query(Expense).count() == 0
+
+
+# --- Cho chatbot (BR-R01) ------------------------------------------------------------------
+
+
+@pytest.mark.db
+def test_public_facts_for_chatbot(client, admin, funded, make_campaign, db_session):
+    _expense(client, admin, funded, amount=1_000_000, spent_on="2027-01-15", description="Viện phí đợt 1")
+    empty = make_campaign(title="Chưa có thu chi")
+    draft = make_campaign(title="Nháp", status=CampaignStatus.DRAFT)
+
+    facts = finance_service.public_facts(db_session, {funded, empty, draft})
+    assert set(facts) == {funded, empty}  # nháp không có trong ngữ cảnh chatbot
+    assert facts[funded].startswith("Thu chi công khai: tổng thu đã xác nhận 5.000.000 đồng, tổng chi 1.000.000 đồng")
+    assert "15/01/2027 Viện phí đợt 1 (Bệnh viện Trung ương Huế): 1.000.000 đồng" in facts[funded]
+    assert "khoản chi gần nhất" not in facts[empty] and "số dư 0 đồng" in facts[empty]
+    assert finance_service.public_facts(db_session, set()) == {}
