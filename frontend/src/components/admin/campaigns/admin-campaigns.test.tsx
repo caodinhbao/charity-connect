@@ -137,6 +137,17 @@ describe("NewCampaign (S-C05)", () => {
     expect(await screen.findByText("Chưa có hồ sơ nào đủ điều kiện")).toBeTruthy();
   });
 
+  it("?profile= từ trang duyệt hồ sơ → chọn sẵn hồ sơ; hồ sơ không đủ điều kiện → để Admin chọn", async () => {
+    route({ "GET /api/v1/campaigns/eligible-profiles": () => json([{ id: 9, full_name: "Chị B", support_needs: "Cần viện phí" }]) });
+    render(<ToastProvider><NewCampaign profileId={9} /></ToastProvider>);
+    expect(await screen.findByText("Hồ sơ #9 – Chị B")).toBeTruthy();
+    expect((screen.getByLabelText(/Mô tả công khai/) as HTMLTextAreaElement).value).toBe("Cần viện phí");
+    cleanup();
+
+    render(<ToastProvider><NewCampaign profileId={99} /></ToastProvider>);
+    expect(await screen.findByRole("button", { name: /Hồ sơ #9/ })).toBeTruthy();
+  });
+
   it("thiếu tiêu đề → báo lỗi, không gọi API", async () => {
     route({ "GET /api/v1/campaigns/eligible-profiles": () => json([{ id: 9, full_name: null, support_needs: null }]) });
     render(<ToastProvider><NewCampaign /></ToastProvider>);

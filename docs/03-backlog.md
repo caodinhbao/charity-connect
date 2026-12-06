@@ -33,7 +33,7 @@ Loại: **BE** = Backend, **FE** = Frontend, **TK** = Thiết kế/tài liệu.
 | [x] | C01 | API tạo/xem/cập nhật hồ sơ, upload có kiểm soát | BE | TV1 | Không xem được hồ sơ người khác |
 | [x] | C02 | Form hồ sơ + trang trạng thái duyệt | FE | TV1 | Người dùng gửi hồ sơ thành công |
 | [x] | C03 | API Admin xác minh, duyệt/từ chối | BE | TV1 | Có lý do và audit log |
-| [ ] | C04 | UI Admin duyệt hồ sơ | FE | TV1 | Duyệt/từ chối có lý do trên giao diện |
+| [x] | C04 | UI Admin duyệt hồ sơ | FE | TV1 | Duyệt/từ chối có lý do trên giao diện |
 | [x] | C05 | API chiến dịch: tạo từ hồ sơ hợp lệ, lọc, phân trang | BE | TV2 | Chỉ trả chiến dịch được phép xem |
 | [x] | C06 | UI danh sách + chi tiết chiến dịch, tiến độ | FE | TV2 | Lọc, phân trang, xem chi tiết |
 | [x] | C07 | UI Admin tạo/công khai chiến dịch | FE | TV2 | Demo hồ sơ → chiến dịch công khai |
@@ -63,7 +63,7 @@ Loại: **BE** = Backend, **FE** = Frontend, **TK** = Thiết kế/tài liệu.
 | | Mã | Đầu việc | Loại | Người | Kết quả cần đạt |
 |--|----|----------|------|-------|-----------------|
 | [ ] | F01 | Unit/API test cho module mình | BE | Cả hai | Quyền, trạng thái, khoản tiền đạt test |
-| [ ] | F02 | E2E test luồng mình (TV1: hồ sơ → xác minh → thu chi; TV2: chiến dịch → quyên góp → chatbot) | FE | Cả hai | Demo qua các vai trò không lỗi chính |
+| [x] | F02 | E2E test luồng mình (TV1: hồ sơ → xác minh → thu chi; TV2: chiến dịch → quyên góp → chatbot) | FE | Cả hai | Demo qua các vai trò không lỗi chính |
 | [ ] | F03 | Kiểm tra lộ tài liệu, token, file upload, log | — | Cả hai | Xử lý lỗ hổng nghiêm trọng |
 | [ ] | F04 | Triển khai bản demo | BE | TV2 | Có URL demo |
 | [ ] | F05 | Hoàn thiện SAD, sơ đồ, QA scenarios | TK | Cả hai | Tài liệu khớp sản phẩm |
