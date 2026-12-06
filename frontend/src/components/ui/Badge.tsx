@@ -58,6 +58,9 @@ export const STATUS: Record<string, { label: string; tone: Tone }> = {
   received: { label: "Đã tiếp nhận", tone: "brand" },
   delivered: { label: "Đã bàn giao", tone: "success" },
   cancelled: { label: "Đã huỷ", tone: "neutral" },
+  // Khoản chi (finance)
+  recorded: { label: "Đã ghi nhận", tone: "success" },
+  voided: { label: "Đã huỷ", tone: "danger" },
 };
 
 export function StatusBadge({ status, className }: { status: string; className?: string }) {

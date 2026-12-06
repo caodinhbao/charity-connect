@@ -121,3 +121,74 @@ export const financeApi = {
       auth: false,
     }),
 };
+
+// --- Admin: khoản chi (D06) ------------------------------------------------------------------
+
+export type ExpenseStatus = "recorded" | "voided";
+
+export interface Expense {
+  id: number;
+  /** CHI-<id> – trùng mã trên báo cáo công khai */
+  ref: string;
+  campaign_id: number;
+  campaign_title: string | null;
+  amount: number;
+  spent_on: string;
+  description: string;
+  category: string | null;
+  payee: string | null;
+  receipt_name: string;
+  receipt_public: boolean;
+  receipt_url: string;
+  status: ExpenseStatus;
+  created_by: number;
+  created_by_name: string | null;
+  created_at: string;
+  voided_at: string | null;
+  voided_by: number | null;
+  void_reason: string | null;
+}
+
+export interface ExpenseInput {
+  campaign_id: number;
+  amount: number;
+  spent_on: string;
+  description: string;
+  category: string;
+  payee: string;
+  receipt_public: boolean;
+  file: File;
+}
+
+export interface ExpenseQuery {
+  campaign_id?: number;
+  status?: ExpenseStatus;
+  page?: number;
+  page_size?: number;
+}
+
+export const RECEIPT_ACCEPT = "image/jpeg,image/png,application/pdf";
+export const MAX_RECEIPT_BYTES = 5 * 1024 * 1024;
+
+export const expensesApi = {
+  list: (q: ExpenseQuery, signal?: AbortSignal) =>
+    api.get<Page<Expense>>("/api/v1/finance/expenses", { query: { ...q }, signal }),
+  create: (v: ExpenseInput) => {
+    const form = new FormData();
+    form.set("campaign_id", String(v.campaign_id));
+    form.set("amount", String(v.amount));
+    form.set("spent_on", v.spent_on);
+    form.set("description", v.description);
+    if (v.category) form.set("category", v.category);
+    if (v.payee) form.set("payee", v.payee);
+    form.set("receipt_public", String(v.receipt_public));
+    form.set("file", v.file);
+    return api.post<Expense>("/api/v1/finance/expenses", form);
+  },
+  void: (id: number, reason: string) =>
+    api.post<Expense>(`/api/v1/finance/expenses/${id}/void`, { reason }),
+  setReceiptPublic: (id: number, value: boolean) =>
+    api.put<Expense>(`/api/v1/finance/expenses/${id}/receipt-visibility`, { public: value }),
+  /** Admin tải mọi chứng từ (kèm token) */
+  receipt: (id: number) => api.get<Blob>(`/api/v1/finance/expenses/${id}/receipt`),
+};

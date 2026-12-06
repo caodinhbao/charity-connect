@@ -12,9 +12,8 @@ const SECTIONS: { title: string; description: string; href?: string; task?: stri
   { title: "Chiến dịch", description: "Tạo chiến dịch từ hồ sơ đã duyệt, sửa, công khai, đóng.", href: "/admin/campaigns" },
   { title: "Giao dịch quyên góp", description: "Lọc theo chiến dịch, trạng thái; xem chi tiết giao dịch.", href: "/admin/donations" },
   { title: "Hiện vật", description: "Xác nhận tiếp nhận, bàn giao kèm minh chứng, huỷ cam kết quá hạn.", href: "/admin/in-kind" },
+  { title: "Khoản chi", description: "Ghi nhận khoản chi và chứng từ cho từng chiến dịch.", href: "/admin/expenses" },
   { title: "Duyệt hồ sơ", description: "Xem, phê duyệt, từ chối hoặc yêu cầu bổ sung hồ sơ.", task: "C04" },
-  
-  { title: "Khoản chi", description: "Ghi nhận khoản chi và chứng từ cho từng chiến dịch.", task: "D06" },
 ];
 
 export default function AdminHomePage() {
