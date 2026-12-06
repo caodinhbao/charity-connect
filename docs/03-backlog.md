@@ -65,7 +65,7 @@ Loại: **BE** = Backend, **FE** = Frontend, **TK** = Thiết kế/tài liệu.
 | [ ] | F01 | Unit/API test cho module mình | BE | Cả hai | Quyền, trạng thái, khoản tiền đạt test |
 | [x] | F02 | E2E test luồng mình (TV1: hồ sơ → xác minh → thu chi; TV2: chiến dịch → quyên góp → chatbot) | FE | Cả hai | Demo qua các vai trò không lỗi chính |
 | [ ] | F03 | Kiểm tra lộ tài liệu, token, file upload, log | — | Cả hai | Xử lý lỗ hổng nghiêm trọng |
-| [ ] | F04 | Triển khai bản demo | BE | TV2 | Có URL demo |
+| [x] | F04 | Triển khai bản demo | BE | TV2 | Có URL demo |
 | [ ] | F05 | Hoàn thiện SAD, sơ đồ, QA scenarios | TK | Cả hai | Tài liệu khớp sản phẩm |
 | [ ] | F06 | Slide và kịch bản demo | TK | Cả hai | Kịch bản 8–12 phút chạy ổn định |
 | [ ] | F07 | Dữ liệu demo + hướng dẫn chạy trong README | TK | TV1 | Người ngoài chạy lại được |
@@ -77,4 +77,4 @@ Loại: **BE** = Backend, **FE** = Frontend, **TK** = Thiết kế/tài liệu.
 - [ ] Hiện vật có trạng thái cam kết, đã tiếp nhận, đã bàn giao
 - [ ] Thu chi công khai có số liệu, chứng từ, không sửa xoá tuỳ tiện
 - [ ] Chatbot trả lời có dẫn nguồn, không lộ hồ sơ riêng tư
-- [ ] Website chạy trên hosting demo, có seed data, README, test case
+- [x] Website chạy trên hosting demo, có seed data, README, test case
