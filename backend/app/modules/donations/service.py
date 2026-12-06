@@ -11,10 +11,11 @@ Luồng:
 import json
 import logging
 import secrets
+from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from pydantic import ValidationError
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -290,3 +291,59 @@ def list_donors(
             for d in page.items
         ],
     )
+
+
+# --- Cho module finance (D04): khoản thu = giao dịch đã xác nhận ---------------------
+
+
+@dataclass(frozen=True)
+class IncomeEntry:
+    id: int
+    campaign_id: int
+    amount: int
+    confirmed_at: datetime
+    donor_name: str  # "Ẩn danh" nếu người quyên góp chọn ẩn danh (BR-D06)
+
+
+def _confirmed_filter(campaign_ids: list[int], since: datetime | None, until: datetime | None):
+    cond = [Donation.status == DonationStatus.CONFIRMED, Donation.campaign_id.in_(campaign_ids)]
+    if since is not None:
+        cond.append(Donation.confirmed_at >= since)
+    if until is not None:
+        cond.append(Donation.confirmed_at < until)
+    return cond
+
+
+def confirmed_totals(
+    db: Session, campaign_ids: list[int], since: datetime | None = None, until: datetime | None = None
+) -> dict[int, tuple[int, int]]:
+    """{campaign_id: (tổng tiền, số giao dịch)} – CHỈ giao dịch confirmed (BR-C06)."""
+    if not campaign_ids:
+        return {}
+    rows = db.execute(
+        select(Donation.campaign_id, func.coalesce(func.sum(Donation.amount), 0), func.count())
+        .where(*_confirmed_filter(campaign_ids, since, until))
+        .group_by(Donation.campaign_id)
+    )
+    return {cid: (int(total), n) for cid, total, n in rows}
+
+
+def confirmed_entries(
+    db: Session, campaign_ids: list[int], limit: int,
+    since: datetime | None = None, until: datetime | None = None,
+) -> list[IncomeEntry]:
+    """`limit` giao dịch confirmed mới nhất (theo thời điểm xác nhận)."""
+    if not campaign_ids or limit <= 0:
+        return []
+    rows = list(db.scalars(
+        select(Donation)
+        .where(*_confirmed_filter(campaign_ids, since, until))
+        .order_by(Donation.confirmed_at.desc(), Donation.id.desc())
+        .limit(limit)
+    ))
+    names = auth_service.get_full_names(db, {d.donor_id for d in rows if not d.is_anonymous})
+    return [
+        IncomeEntry(d.id, d.campaign_id, d.amount, d.confirmed_at,
+                    ANONYMOUS if d.is_anonymous else names.get(d.donor_id, ANONYMOUS))
+        for d in rows
+    ]

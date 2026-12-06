@@ -14,6 +14,7 @@ from app.modules.donations.models import (
     InKindStatus,
     PaymentCallback,
 )
+from app.modules.finance.models import Expense, ExpenseStatus
 from app.modules.rag.models import RagChunk, RagDocument
 from app.modules.profiles.models import BeneficiaryProfile, ProfileDocument, ProfileStatus
 from app.modules.verification.models import Decision, VerificationDecision
@@ -36,6 +37,8 @@ __all__ = [
     "PaymentCallback",
     "InKindPledge",
     "InKindStatus",
+    "Expense",
+    "ExpenseStatus",
     "RagDocument",
     "RagChunk",
 ]

@@ -8,6 +8,7 @@ from app.modules.auth.models import User, UserRole
 from app.modules.campaigns import service as campaigns
 from app.modules.campaigns.models import Campaign, CampaignStatus
 from app.modules.donations.models import Donation, DonationStatus, InKindPledge, InKindStatus
+from app.modules.finance.models import Expense, ExpenseStatus
 from app.modules.profiles.models import BeneficiaryProfile, ProfileStatus
 from app.scripts import seed as seed_mod
 
@@ -56,10 +57,28 @@ def test_seed_creates_consistent_demo_data(db_session):
     milk = next(i for i in hoa.needed_items if i.name == "Sữa dinh dưỡng")
     assert (milk.pledged_quantity, milk.received_quantity) == (36, 20)
 
+    # Khoản chi (D04): có cả công khai / không công khai chứng từ / đã huỷ; không chi vượt thu
+    expenses = list(db_session.scalars(select(Expense)))
+    assert {x.status for x in expenses} == set(ExpenseStatus)
+    assert {x.receipt_public for x in expenses} == {True, False}
+    for c in camps.values():
+        spent = sum(x.amount for x in expenses
+                    if x.campaign_id == c.id and x.status == ExpenseStatus.RECORDED)
+        assert spent <= c.raised_amount, c.title
+
     # Chạy lại → không tạo trùng
     users = db_session.scalar(select(func.count()).select_from(User))
     assert seed_mod.seed(db_session) is False
     assert db_session.scalar(select(func.count()).select_from(User)) == users
+
+
+def test_pdf_is_valid():
+    data = seed_mod._pdf("Chi phí chạy thận (đợt 1)")
+    assert data.startswith(b"%PDF-1.4") and data.rstrip().endswith(b"%%EOF")
+    assert b"Chi phi chay than dot 1" in data
+    # Vị trí xref khai báo khớp thực tế → trình xem PDF mở được
+    xref = int(data.rsplit(b"startxref\n", 1)[1].split(b"\n")[0])
+    assert data[xref:].startswith(b"xref")
 
 
 def test_png_is_valid():
