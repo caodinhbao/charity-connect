@@ -73,6 +73,8 @@ Khoản chi mẫu (D04): chứng từ công khai và không công khai, một kh
 
 ## Triển khai demo (Render)
 
+**Bản demo đang chạy:** https://charity-connect-web.onrender.com (backend: https://charity-connect-api-zs7e.onrender.com – tên `charity-connect-api` đã có người dùng nên Render thêm đuôi `-zs7e`).
+
 Cấu hình sẵn trong [`render.yaml`](render.yaml) (Render Blueprint): PostgreSQL 16 (có pgvector) + backend + frontend, gói free, vùng Singapore.
 
 **Chuẩn bị** (tài khoản miễn phí):
@@ -84,7 +86,7 @@ Cấu hình sẵn trong [`render.yaml`](render.yaml) (Render Blueprint): Postgre
 2. Render → **New → Blueprint** → kết nối GitHub, chọn repo `charity-connect` → Render đọc `render.yaml`.
 3. Nhập 2 biến được hỏi: `CLOUDINARY_URL`, `LLM_API_KEY` (có thể để trống) → **Apply**.
 4. Chờ build (lần đầu ~10 phút). Backend tự chạy migration, lập chỉ mục chatbot và tạo dữ liệu demo (`RUN_SEED=1`).
-5. Kiểm tra: `https://charity-connect-api.onrender.com/health` → `{"status":"ok"}`; mở `https://charity-connect-web.onrender.com`, đăng nhập `admin.demo@example.com` / `Demo12345`.
+5. Kiểm tra: `<URL backend>/health` → `{"status":"ok"}`; mở URL frontend, đăng nhập `admin.demo@example.com` / `Demo12345`.
 
 **Nếu Render đổi tên miền** (tên dịch vụ đã có người dùng → URL có thêm đuôi ngẫu nhiên): vào dashboard sửa
 `CORS_ORIGINS`, `FRONTEND_URL` (backend) = URL frontend thật, và `NEXT_PUBLIC_API_URL` (frontend) = URL backend thật → **Manual Deploy** lại frontend (URL backend được nhúng vào JS lúc build).

@@ -57,5 +57,6 @@ services:
     envVars:
       # URL backend – nhúng vào JS LÚC BUILD (Render truyền biến môi trường làm build arg).
       # Đổi giá trị → phải deploy lại frontend.
+      # Tên "charity-connect-api" đã có người dùng → Render thêm đuôi "-zs7e" cho backend của mình.
       - key: NEXT_PUBLIC_API_URL
-        value: https://charity-connect-api.onrender.com
+        value: https://charity-connect-api-zs7e.onrender.com
