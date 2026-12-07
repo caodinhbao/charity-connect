@@ -24,8 +24,10 @@ import struct
 import sys
 import zlib
 from datetime import date, timedelta
+from pathlib import Path
 
 from fastapi import UploadFile
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from starlette.datastructures import Headers
 
@@ -35,6 +37,7 @@ from app.modules.auth import service as auth_service
 from app.modules.auth.models import User
 from app.modules.auth.schemas import RegisterIn
 from app.modules.campaigns import service as campaigns
+from app.modules.campaigns.models import Campaign, CampaignStatus
 from app.modules.campaigns.schemas import CampaignCreate, CampaignUpdate
 from app.modules.donations import in_kind_service as in_kind
 from app.modules.donations import service as donations
@@ -132,6 +135,40 @@ def _donate(db, donor: User, campaign_id: int, amount: int, *, result=CallbackRe
 # --- Seed -------------------------------------------------------------------------------
 
 
+# Ảnh bìa minh hoạ (tự vẽ – seed_assets/make_covers.py). Thay ảnh: giữ tên file, ≤ 5 MB.
+COVER_DIR = Path(__file__).parent / "seed_assets" / "covers"
+SEED_COVERS = {
+    "Viện phí chạy thận cho chị Hoa": "chay-than.png",
+    "Lợp lại mái nhà cho gia đình anh Dũng sau bão": "mai-nha.png",
+    "Tiếp sức đến trường cho ba con chị Lan": "den-truong.png",
+    "Phẫu thuật tim cho bé Minh": "phau-thuat-tim.png",
+    "Xe lăn và vật lý trị liệu cho cô Thu": "xe-lan.png",
+}
+
+
+def _set_seed_cover(db: Session, admin: User, c: Campaign) -> bool:
+    """Gắn ảnh bìa mẫu cho chiến dịch (qua đúng hàm nghiệp vụ). Không có file → bỏ qua."""
+    name = SEED_COVERS.get(c.title)
+    path = COVER_DIR / name if name else None
+    if path is None or not path.is_file():
+        return False
+    campaigns.set_cover(db, c.id, admin, _upload(name, path.read_bytes()), None)
+    return True
+
+
+def attach_missing_covers(db: Session) -> int:
+    """DB đã seed từ trước (vd. bản demo trên Render) → gắn ảnh bìa cho chiến dịch mẫu còn thiếu.
+    Chiến dịch đã đóng không sửa được (quy tắc C05) → bỏ qua. Trả số ảnh đã gắn."""
+    admin = auth_service.get_user_by_email(db, ADMIN_EMAIL)
+    if admin is None:
+        return 0
+    rows = db.scalars(select(Campaign).where(
+        Campaign.title.in_(SEED_COVERS), Campaign.cover_image.is_(None),
+        Campaign.status != CampaignStatus.CLOSED,
+    )).all()
+    return sum(_set_seed_cover(db, admin, c) for c in rows)
+
+
 def seed(db: Session) -> bool:
     """Trả False nếu đã có dữ liệu demo."""
     if auth_service.get_user_by_email(db, ADMIN_EMAIL):
@@ -209,6 +246,7 @@ def seed(db: Session) -> bool:
         ), None)
         if featured:
             campaigns.update_campaign(db, c.id, admin, CampaignUpdate(is_featured=True), None)
+        _set_seed_cover(db, admin, c)  # gắn trước khi đóng chiến dịch (đã đóng thì không sửa được)
         if publish:
             campaigns.publish_campaign(db, c.id, admin, None)
         return c
@@ -308,7 +346,9 @@ def seed(db: Session) -> bool:
 def main() -> int:
     with SessionLocal() as db:
         if not seed(db):
-            print(f"Đã có dữ liệu demo ({ADMIN_EMAIL}) – bỏ qua.")
+            added = attach_missing_covers(db)
+            print(f"Đã có dữ liệu demo ({ADMIN_EMAIL}) – bỏ qua."
+                  + (f" Đã bổ sung {added} ảnh bìa chiến dịch mẫu." if added else ""))
             return 0
         from app.modules.rag.embeddings import EmbeddingError
         from app.modules.rag.ingest import reindex

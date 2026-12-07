@@ -84,3 +84,34 @@ def test_pdf_is_valid():
 def test_png_is_valid():
     data = seed_mod._png(1, 2, 3)
     assert data.startswith(b"\x89PNG\r\n\x1a\n") and data.endswith(b"IEND\xaeB`\x82")
+
+
+@pytest.mark.db
+def test_seed_campaigns_have_cover_images(db_session):
+    seed_mod.seed(db_session)
+    camps = {c.title: c for c in db_session.scalars(select(Campaign))}
+    assert set(seed_mod.SEED_COVERS) <= set(camps)
+    assert all(camps[t].cover_image for t in seed_mod.SEED_COVERS)  # kể cả chiến dịch đã đóng
+
+
+@pytest.mark.db
+def test_attach_missing_covers_for_existing_demo_db(db_session):
+    """Bản demo đã seed trước khi có ảnh bìa → lần khởi động sau tự bổ sung (trừ chiến dịch đã đóng)."""
+    seed_mod.seed(db_session)
+    camps = list(db_session.scalars(select(Campaign).where(Campaign.title.in_(seed_mod.SEED_COVERS))))
+    for c in camps:
+        c.cover_image = None
+    db_session.flush()
+
+    added = seed_mod.attach_missing_covers(db_session)
+    open_ones = [c for c in camps if c.status != CampaignStatus.CLOSED]
+    assert added == len(open_ones) == 4
+    assert all(c.cover_image for c in open_ones)
+    assert seed_mod.attach_missing_covers(db_session) == 0  # chạy lại không gắn trùng
+
+
+def test_cover_assets_are_valid_png():
+    for name in seed_mod.SEED_COVERS.values():
+        data = (seed_mod.COVER_DIR / name).read_bytes()
+        assert data.startswith(b"\x89PNG\r\n\x1a\n"), name
+        assert len(data) < 5 * 1024 * 1024, name
