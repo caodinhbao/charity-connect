@@ -69,6 +69,7 @@ Tạo dữ liệu mẫu qua đúng các hàm nghiệp vụ (số "đã nhận", 
 | Người cần hỗ trợ | `hoa.pham@` … `tung.phan@` (đã duyệt), `nam.do@` (chờ duyệt), `yen.ngo@` (cần bổ sung), `khoa.trinh@` (bị từ chối), `mai.anh@` (nháp) | Hồ sơ ở mọi trạng thái |
 
 Chiến dịch mẫu: đang gây quỹ (nổi bật, gần đạt 89%, mới mở), bản nháp, đã kết thúc vượt mục tiêu (109%).
+Ảnh bìa minh hoạ tự vẽ cho chiến dịch mẫu (`backend/app/scripts/seed_assets/covers/` – thay ảnh thật thì giữ tên file); DB đã seed từ trước thì lần chạy seed sau tự bổ sung ảnh còn thiếu (trừ chiến dịch đã đóng).
 Khoản chi mẫu (D04): chứng từ công khai và không công khai, một khoản đã huỷ kèm lý do; tổng chi mỗi chiến dịch không vượt tổng thu đã xác nhận.
 
 ## Triển khai demo (Render)
